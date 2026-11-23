@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CONSTELLATIONS, altaz, raSun, latForVoyage, lstHours, sunAltitudeDeg, themeForSunAltitude } from '../js/star-math.js';
+import { CONSTELLATIONS, altaz, raSun, latForVoyage, lstHours, sunAltitudeDeg, solarTimesUTC, themeForSunAltitude } from '../js/star-math.js';
 
 // Orion's belt star Alnilam: RA 5.604h, Dec -1.20°.
 const ALNILAM = [5.604, -1.20];
@@ -71,4 +71,33 @@ test('sun altitude maps to day / dusk-dawn / deep-night themes', () => {
   assert.equal(themeForSunAltitude(0), 'day');        // at the horizon, still readable daylight
   assert.equal(themeForSunAltitude(-5), 'dark');      // civil twilight → calm dark
   assert.equal(themeForSunAltitude(-20), 'night');    // properly dark → night vision
+});
+
+test('UTC sunrise and sunset match Greenwich summer solstice within three minutes', () => {
+  const { sunrise, sunset } = solarTimesUTC(new Date('2026-06-21T12:00:00Z'), 51.48, 0);
+  assert.ok(Math.abs(sunrise - Date.parse('2026-06-21T03:43:00Z')) < 180000);
+  assert.ok(Math.abs(sunset - Date.parse('2026-06-21T20:21:00Z')) < 180000);
+});
+
+test('solar events stay on the UTC date even where sunset precedes sunrise', () => {
+  const date = new Date('2026-03-20T23:30:00-04:00');
+  const times = solarTimesUTC(date, 0, 179);
+  assert.ok(times.sunset < times.sunrise);
+  for (const event of Object.values(times)) {
+    assert.equal(event.toISOString().slice(0, 10), '2026-03-21');
+    assert.ok(Math.abs(sunAltitudeDeg(event, 0, 179) + 0.833) < 0.001);
+  }
+  const west = solarTimesUTC(date, 0, -40);
+  const greenwich = solarTimesUTC(date, 0, 0);
+  assert.ok(Math.abs((west.sunrise - greenwich.sunrise) / 60000 - 160) < 1);
+});
+
+test('polar day and night have no horizon crossings; invalid positions are rejected', () => {
+  for (const day of ['2026-06-21', '2026-12-21']) {
+    assert.deepEqual(solarTimesUTC(new Date(day), 90, 0), { sunrise: null, sunset: null });
+  }
+  for (const [lat, lon] of [[NaN, 0], [91, 0], [0, Infinity], [0, -181]]) {
+    assert.throws(() => solarTimesUTC(new Date(), lat, lon), RangeError);
+  }
+  assert.throws(() => solarTimesUTC(new Date('invalid'), 0, 0), RangeError);
 });

@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v31** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v32** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v31** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v32** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -489,6 +489,13 @@ as a banner or disclosure in operational screens.
 Home opens on the **Deep Horizon** hero — a full-width gradient card with a circular
 countdown dial (the arc fills as the stint runs and tints amber/red as the handover nears),
 an SVG wave along the bottom, and a single **This shift** inspiration line beneath it.
+A small strip below the handover line shows the current **UTC time** (including seconds)
+and approximate **sunrise / sunset in UTC** for the current UTC date. Calculations work
+offline using the last known GPS position, shared with Auto screen mode; they refresh when
+the UTC date or position changes. Allow location access or use **Mark position** in Shift
+settings to refresh the position. Without a fix the strip says **location needed**, not an
+assumed location. **None today** means that event does not occur on that UTC date.
+These are estimates for the saved position, not navigation predictions for a moving boat.
 The hero carries the emergency control in plain view and a discreet **⚙️ cog** in its
 top-right. Beside the dial is a compact **D-pad**: up/down are the one-time **+5 / −5**
 nudges, left swaps rower, centre resets and right is a **play/pause toggle** (▶ starts or

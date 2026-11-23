@@ -67,6 +67,34 @@ export function sunAltitudeDeg(date, latDeg, lonDeg) {
   return Math.asin(Math.max(-1, Math.min(1, sinAlt))) / DEG;
 }
 
+/* Horizon crossings on the given UTC date; -0.833 degrees includes standard
+   refraction and the sun's radius. Null means no such event on that UTC date. */
+export function solarTimesUTC(date, lat, lon) {
+  if (!Number.isFinite(date.getTime()) || !Number.isFinite(lat) || Math.abs(lat) > 90 ||
+      !Number.isFinite(lon) || Math.abs(lon) > 180) throw new RangeError('Invalid solar date or position');
+  const start = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  const end = start + 86400000, step = 300000;
+  const altitude = ms => sunAltitudeDeg(new Date(ms), lat, lon) + 0.833;
+  const result = { sunrise: null, sunset: null };
+  let before = altitude(start);
+  for (let time = start + step; time <= end; time += step) {
+    const after = altitude(time);
+    if ((before < 0 && after >= 0) || (before >= 0 && after < 0)) {
+      let lo = time - step, hi = time;
+      const rising = after > before;
+      while (hi - lo > 100) {
+        const mid = (lo + hi) / 2;
+        if ((altitude(mid) >= 0) === rising) hi = mid;
+        else lo = mid;
+      }
+      const crossing = (lo + hi) / 2;
+      if (crossing < end) result[rising ? 'sunrise' : 'sunset'] = new Date(crossing);
+    }
+    before = after;
+  }
+  return result;
+}
+
 /* Pick the screen mode from the sun's altitude:
      day   — sun up (allowing for refraction at the horizon)
      dark  — dawn/dusk twilight glow (calm dark theme)

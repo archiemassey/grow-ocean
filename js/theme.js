@@ -32,6 +32,16 @@ const THEME_COLORS = { auto: '#0a2e44', day: '#ffffff', dark: '#0a1a24', night: 
 /* Last known boat position for the sun calculation, restored across launches. */
 let boatPos = null;
 
+export function getBoatPosition() { return boatPos; }
+
+export function rememberBoatPosition(pos) {
+  if (!pos || !Number.isFinite(pos.lat) || Math.abs(pos.lat) > 90 ||
+      !Number.isFinite(pos.lon) || Math.abs(pos.lon) > 180) throw new RangeError('Invalid boat position');
+  boatPos = { lat: pos.lat, lon: pos.lon };
+  savePreference(POS_KEY, boatPos);
+  refreshAuto();
+}
+
 export function normalizeTheme(value) {
   return THEME_ORDER.includes(value) ? value : 'auto';
 }
@@ -124,9 +134,7 @@ function locate() {
   if (typeof navigator === 'undefined' || !navigator.geolocation) return;
   navigator.geolocation.getCurrentPosition(
     p => {
-      boatPos = { lat: p.coords.latitude, lon: p.coords.longitude };
-      savePreference(POS_KEY, boatPos);
-      refreshAuto();
+      rememberBoatPosition({ lat: p.coords.latitude, lon: p.coords.longitude });
     },
     () => {},
     { enableHighAccuracy: false, timeout: 20000, maximumAge: 3600000 }
@@ -138,7 +146,8 @@ function locate() {
    avoid a flash, so here we reconcile state and attach behaviour. */
 export function initTheme() {
   const saved = readPreference(POS_KEY, null);
-  if (saved && typeof saved.lat === 'number' && typeof saved.lon === 'number') boatPos = saved;
+  if (saved && Number.isFinite(saved.lat) && Math.abs(saved.lat) <= 90 &&
+      Number.isFinite(saved.lon) && Math.abs(saved.lon) <= 180) boatPos = saved;
 
   applyTheme(currentTheme());
   applyDimOverlay(currentDim());
