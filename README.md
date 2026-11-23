@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v32** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v33** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v32** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v33** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -489,8 +489,11 @@ as a banner or disclosure in operational screens.
 Home opens on the **Deep Horizon** hero — a full-width gradient card with a circular
 countdown dial (the arc fills as the stint runs and tints amber/red as the handover nears),
 an SVG wave along the bottom, and a single **This shift** inspiration line beneath it.
-A small strip below the handover line shows the current **UTC time** (including seconds)
-and approximate **sunrise / sunset in UTC** for the current UTC date. Calculations work
+The top-right header replaces the connection label with the current **UTC time** (hours
+and minutes), in the same 18px type size as the page title. Directly below it, a smaller
+12px line shows approximate **sunrise / sunset**, also in UTC, without repeating the
+UTC suffix. This stays visible on every screen; it is not duplicated below the Home timer.
+Sun times are for the current UTC date. Calculations work
 offline using the last known GPS position, shared with Auto screen mode; they refresh when
 the UTC date or position changes. Allow location access or use **Mark position** in Shift
 settings to refresh the position. Without a fix the strip says **location needed**, not an

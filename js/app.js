@@ -21,14 +21,14 @@ import { initReminderEngine } from './reminders.js';
 import { initAppUpdates } from './updates.js';
 import { createSpeechReader } from './hands-free.js';
 import { primaryTab, parentRoute, EMERGENCY_ROUTES } from './navigation.js';
-import { initShiftClock, mountShiftStrip } from './shift-state.js';
-import { initTheme } from './theme.js';
+import { initShiftClock, mountShiftStrip, shiftStore } from './shift-state.js';
+import { initTheme, getBoatPosition } from './theme.js';
+import { createUtcClock } from './utc-clock.js';
 
 const view = document.getElementById('view');
 const tabbar = document.getElementById('tabbar');
 const backBtn = document.getElementById('backBtn');
 const topTitle = document.getElementById('topTitle');
-const netStatus = document.getElementById('netStatus');
 const shiftStrip = document.getElementById('shiftStrip');
 
 const routes = {
@@ -207,15 +207,6 @@ async function router() {
   window.scrollTo(0, 0);
 }
 
-/* ---------- connection indicator ---------- */
-function updateNet() {
-  const online = navigator.onLine;
-  netStatus.textContent = online ? 'online' : 'offline-ready';
-  netStatus.style.color = online ? '#8fe3c3' : '';
-}
-window.addEventListener('online', updateNet);
-window.addEventListener('offline', updateNet);
-
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', router);
 document.addEventListener('click', event => {
@@ -234,7 +225,8 @@ document.addEventListener('click', event => {
 });
 window.addEventListener('DOMContentLoaded', () => {
   initTheme();
-  updateNet();
+  const updateUtc = createUtcClock(document.getElementById('utcClock'), document.getElementById('sunTimes'));
+  shiftStore.subscribe(() => updateUtc(new Date(), getBoatPosition()));
   mountShiftStrip(document.getElementById('shiftStrip'));
   initShiftClock();
   if (typeof ResizeObserver !== 'undefined') {

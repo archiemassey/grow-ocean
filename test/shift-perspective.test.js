@@ -7,7 +7,6 @@ import { createShiftStore, shiftDisplay, rowerName } from '../js/shift-state.js'
 import { computeSchedule, formatHours, currentSegment, nextHandovers } from '../js/shift-schedule.js';
 import { currentStint, reconcile, summariseStints } from '../js/stint-log.js';
 import { HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex } from '../js/data/encouragement.js';
-import { solarTimesUTC } from '../js/star-math.js';
 
 function storage() {
   const values = new Map();
@@ -96,7 +95,7 @@ const homeSource = (await readFile(new URL('../js/views/home.js', import.meta.ur
   .replace(/^import .*;\r?\n/gm, '').replace('export async function', 'async function');
 
 function homeHarness(db) {
-  let now = 1000, nodes = [], controller, position = null;
+  let now = 1000, nodes = [], controller;
   // Real Date subclass so home.js's clock()/new Date(ms) work in the sandbox, while
   // Date.now() stays pinned to the deterministic fixture clock.
   class FakeDate extends Date { static now() { return now; } }
@@ -106,7 +105,7 @@ function homeHarness(db) {
     currentSegment, nextHandovers,
     currentStint, reconcile, summariseStints,
     HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex,
-    solarTimesUTC, getBoatPosition: () => position, rememberBoatPosition: pos => { position = pos; },
+    rememberBoatPosition() {},
     buildWakeupICS: () => '', buildCancelICS: () => '', openCalendarFile() {},
     window: { confirm: () => true },
     APP_RELEASE: 'fixture', checkForUpdates: async () => 'No update',
@@ -129,9 +128,6 @@ function homeHarness(db) {
   });
   return {
     time(value) { now = value; },
-    position(value) { position = value; },
-    tick() { shiftStore.tick(); },
-    stop() { controller?.abort(); },
     async render() {
       controller?.abort();
       controller = new AbortController();
@@ -145,30 +141,6 @@ function homeHarness(db) {
     nodes: () => nodes
   };
 }
-
-test('Home UTC strip follows the clock, UTC midnight and GPS changes, then stops on navigation', async () => {
-  const home = homeHarness(storage());
-  home.time(Date.parse('2026-06-21T23:59:59Z'));
-  await home.render();
-  const clock = home.nodes().find(node => node.class === 'home-utc-clock');
-  const sun = home.nodes().find(node => node.class === 'home-sun-times');
-  assert.equal(clock.textContent, '23:59:59 UTC');
-  assert.equal(sun.textContent, 'Sunrise / sunset: location needed');
-  home.position({ lat: 51.48, lon: 0 });
-  home.tick();
-  assert.equal(sun.textContent, 'Sunrise ~03:42 / Sunset ~20:20 UTC');
-  home.time(Date.parse('2026-06-22T00:00:01Z'));
-  home.tick();
-  assert.equal(clock.textContent, '00:00:01 UTC');
-  assert.match(sun.title, /2026-06-22 UTC/);
-  home.position({ lat: 90, lon: 0 });
-  home.tick();
-  assert.equal(sun.textContent, 'Sunrise none today / Sunset none today UTC');
-  home.stop();
-  home.time(Date.parse('2026-06-22T00:00:02Z'));
-  home.tick();
-  assert.equal(clock.textContent, '00:00:01 UTC');
-});
 
 test('Home starts and swaps update This shift; duration edits, clock changes and navigation do not', async () => {
   const db = storage(), home = homeHarness(db);

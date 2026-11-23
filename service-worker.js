@@ -5,7 +5,7 @@
    internet at all (essential mid-Atlantic). Release bumps must also update the
    index.html app-release marker and updates.js APP_RELEASE (see README). */
 
-const CACHE_VERSION = 'grow-ocean-v32';
+const CACHE_VERSION = 'grow-ocean-v33';
 const APP_SHELL = [
   './',
   './index.html',
@@ -31,6 +31,7 @@ const APP_SHELL = [
   './js/vendor/jsqr.js',
   './js/navigation.js',
   './js/theme.js',
+  './js/utc-clock.js',
   './js/star-math.js',
   './js/breathe-math.js',
   './js/safety.js',

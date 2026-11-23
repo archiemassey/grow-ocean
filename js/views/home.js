@@ -12,8 +12,7 @@ import { buildWakeupICS, buildCancelICS } from '../shift-ics.js';
 import { computeSchedule, formatHours, currentSegment, nextHandovers } from '../shift-schedule.js';
 import { currentStint, reconcile, summariseStints } from '../stint-log.js';
 import { HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex } from '../data/encouragement.js';
-import { getBoatPosition, rememberBoatPosition } from '../theme.js';
-import { solarTimesUTC } from '../star-math.js';
+import { rememberBoatPosition } from '../theme.js';
 
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const otherRower = r => (r === 'Rower 1' ? 'Rower 2' : 'Rower 1');
@@ -87,37 +86,13 @@ export async function renderHome(view, param, signal) {
   ]);
   const heroMain = h('div', { class: 'hero-main' }, [ring, dpad]);
   const handoverLine = h('div', { class: 'hero-handover' }, '');
-  const utcClock = h('span', { class: 'home-utc-clock' });
-  const sunTimes = h('span', { class: 'home-sun-times' });
-  const utcStrip = h('div', { class: 'home-utc', 'aria-label': 'UTC time and approximate sun times' },
-    [utcClock, sunTimes]);
-  let sunKey;
-  function updateUtc() {
-    const now = new Date(Date.now());
-    utcClock.textContent = now.toISOString().slice(11, 19) + ' UTC';
-    const pos = getBoatPosition();
-    const day = now.toISOString().slice(0, 10);
-    const key = day + ':' + pos?.lat + ':' + pos?.lon;
-    if (key === sunKey) return;
-    sunKey = key;
-    if (!pos) {
-      sunTimes.textContent = 'Sunrise / sunset: location needed';
-      sunTimes.title = 'Allow location access, or use Mark position in Shift settings.';
-      return;
-    }
-    const times = solarTimesUTC(now, pos.lat, pos.lon);
-    const format = time => time ? '~' + time.toISOString().slice(11, 16) : 'none today';
-    sunTimes.textContent = 'Sunrise ' + format(times.sunrise) + ' / Sunset ' + format(times.sunset) + ' UTC';
-    sunTimes.title = 'Approximate times for ' + day + ' UTC at the last known GPS position. ' +
-      'Use Mark position in Shift settings to refresh.';
-  }
   const cog = h('button', { class: 'hero-cog', type: 'button', 'aria-label': 'Shift settings',
     'aria-haspopup': 'dialog', onclick: openSheet }, '⚙️');
   const waveWrap = h('div', { class: 'hero-wave-wrap', 'aria-hidden': 'true' });
   waveWrap.innerHTML = '<svg class="hero-wave" viewBox="0 0 320 26" preserveAspectRatio="none">' +
     '<path d="M0 14 Q 54 0 107 14 T 214 14 T 322 14 V26 H0 Z"/></svg>';
   const hero = h('section', { class: 'hero', 'aria-label': 'Shift timer' },
-    [cog, kick, heroMain, handoverLine, utcStrip, waveWrap]);
+    [cog, kick, heroMain, handoverLine, waveWrap]);
 
   const storageError = h('p', { class: 'callout crit', role: 'status', hidden: true });
   const retry = h('button', { class: 'btn small secondary', hidden: true, onclick: () =>
@@ -179,7 +154,6 @@ export async function renderHome(view, param, signal) {
   async function captureFix() {
     const fix = await getPosition();
     rememberBoatPosition(fix);
-    if (!signal?.aborted) updateUtc();
     const fixes = (await db.getSetting('gps-fixes', [])) || [];
     fixes.push(fix);
     if (fixes.length > 5000) fixes.splice(0, fixes.length - 5000);
@@ -444,7 +418,6 @@ export async function renderHome(view, param, signal) {
 
   const unsubscribe = shiftStore.subscribe(snapshot => {
     if (signal?.aborted) return;
-    updateUtc();
     const { state, error } = snapshot;
     const display = shiftDisplay(state);
     ring.dataset.status = error ? 'unavailable' : display.status;
