@@ -1,11 +1,12 @@
-const BOAT_ROUTES = new Set(['wiki', 'knots', 'checklists', 'reminders', 'feedback', 'shortcuts', 'stars', 'breathe']);
+const BOAT_ROUTES = new Set(['knots', 'checklists', 'reminders', 'feedback', 'shortcuts', 'stars', 'breathe']);
 export function primaryTab(name) {
+  if (name === 'wiki' || name === 'procedures') return 'wiki';
   return BOAT_ROUTES.has(name) ? 'boat' : ['boat', 'log', 'entertain'].includes(name) ? name : 'home';
 }
 
 // Deterministic parents also work for cold launches, Siri and manifest shortcuts.
 export function parentRoute(name, param = '') {
-  if (name === 'procedures') return param ? '#/procedures' : '#/home';
+  if (name === 'procedures') return param ? '#/procedures' : '#/wiki';
   if (name === 'schedule') return '#/home';
   if (param) {
     if (name === 'wiki' && param.startsWith('official-rules-page-')) return '#/wiki/official-rules';

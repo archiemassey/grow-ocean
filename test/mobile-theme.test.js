@@ -71,6 +71,12 @@ test('Home puts the compact thought first, then actions, with review prose out o
   for (const source of [wiki, checks]) {
     assert.doesNotMatch(source, /Reference \/ preparation notes|SAFETY_NOTICE|PAIR_REVIEW|RULES_NOTICE/);
   }
-  assert.match(wiki, /'Voice & source'/);
+  assert.match(wiki, /readerSource\(h,/);
   assert.match(wiki, /speak\(\[a.title, ACTION_CONDITIONS\[a.id\]/);
+});
+
+test('reference controls are compact and quiet without shrinking touch targets on phones', () => {
+  assert.match(css, /\.reader-control\{[^}]*min-height:32px;[^}]*background:transparent;[^}]*font-size:13px/s);
+  assert.match(css, /@media \(pointer:coarse\)\{\.reader-control,\.reader-details>summary\{min-height:44px\}\}/);
+  assert.match(css, /\.reader-actions\{[^}]*flex-wrap:wrap/);
 });

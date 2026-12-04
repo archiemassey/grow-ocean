@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, access } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { runInNewContext } from 'node:vm';
+import { readerActions, readerSource } from '../js/reader.js';
 import {
   PROCEDURES_DOCUMENT, PLAN, FLOW_CHART, emergencyProcedures, otherProcedures,
-  getProcedure, boatSections, shoreSections, searchProcedures, withContacts, contactInsertions
+  getProcedure, boatSections, shoreSections, searchProcedures, withContacts, contactInsertions, pdfPage
 } from '../js/procedures.js';
 
 const root = new URL('../', import.meta.url);
@@ -119,4 +121,53 @@ test('procedures assets and both PDFs are precached for offline use', async () =
     './' + PLAN.file, './' + FLOW_CHART.file])
     assert.ok(entries.includes(expected), expected);
   for (const file of entries) await access(new URL(file, root));
+});
+
+test('procedure and flow-chart readers share collapsed original-PDF controls while keeping actions first', async () => {
+  const source = await readFile(new URL('js/views/procedures.js', root), 'utf8');
+  for (const id of [...PLAN.procedures.map(proc => proc.id), 'flow']) {
+    const nodes = [], content = [], spoken = [];
+    let stopped = 0;
+    const h = (tag, attrs = {}, children = []) => {
+      const node = { tag, ...attrs, children: Array.isArray(children) ? children : [children] };
+      nodes.push(node);
+      return node;
+    };
+    const render = runInNewContext(source.slice(source.indexOf('function pageLabel'))
+      .replace('export function renderProcedures', 'function renderProcedures') + '\nrenderProcedures;', {
+      h, PLAN, FLOW_CHART, getProcedure, boatSections, shoreSections, pdfPage,
+      withContacts, contactInsertions, readerActions, readerSource,
+      window: new EventTarget(), createVoiceSettings: () => ({ element: h('div', {}, 'Voice choices'), dispose() {} }),
+      speak: text => spoken.push(text), stopSpeaking: () => stopped++, toast() {}, go() {}
+    });
+    render({ append(...items) { content.push(...items); } }, id);
+    const details = nodes.find(node => node.class === 'card reader-details');
+    assert.ok(details, id);
+    assert.ok(!details.open, id + ': original PDF must start collapsed');
+    const links = details.children.find(node => node?.class === 'reader-actions').children;
+    const open = links.find(node => node.children[0] === 'Open original PDF');
+    const save = links.find(node => node.children[0] === 'Save PDF');
+    assert.equal(open.class, 'reader-control');
+    assert.equal(save.class, 'reader-control');
+    assert.equal(save.href, id === 'flow' ? FLOW_CHART.file : PLAN.file);
+    if (id === 'flow') {
+      assert.equal(open.href, FLOW_CHART.file);
+      assert.ok(content.indexOf(details) > content.findIndex(node => node?.class === 'card proc-boat'));
+      continue;
+    }
+    const proc = getProcedure(id);
+    assert.equal(open.href, proc.pageRefs.length ? pdfPage(proc.pageRefs[0]) : PLAN.file);
+    const actions = nodes.filter(node => node.class === 'article card proc-boat');
+    for (const action of actions) assert.ok(content.indexOf(action) < content.indexOf(details));
+    if (actions.length) {
+      const read = nodes.find(node => node.children[0] === 'Read our actions');
+      assert.equal(read.class, 'reader-control');
+      assert.deepEqual(spoken, []);
+      read.onclick();
+      assert.deepEqual(spoken, [[proc.title, proc.intro,
+        ...boatSections(proc).flatMap(section => section.steps.map(withContacts))].filter(Boolean).join('. ')]);
+      nodes.find(node => node.children[0] === 'Stop').onclick();
+      assert.equal(stopped, 1);
+    }
+  }
 });

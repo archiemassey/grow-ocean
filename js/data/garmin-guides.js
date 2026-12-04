@@ -54,7 +54,7 @@ export const GARMIN_ARTICLES = [
       <p>To switch off normally, briefly press Power and choose Power Off.</p>
       <p class="ref">Source: Garmin Owner's Manual, October 2026 v8.
       Setup and testing: pages 4-7 and 13; messages: pages 7-8; tracking and SOS:
-      pages 10-12; navigation: pages 14-16. Use the full offline PDF above for details.</p>`
+      pages 10-12; navigation: pages 14-16. Open Original PDF &amp; voice settings below for the full manual.</p>`
   },
   {
     id: 'gps73',
@@ -100,6 +100,6 @@ export const GARMIN_ARTICLES = [
       <p class="ref">Guide source: Garmin's GPS 73 online manual (EN-SG),
       sections Installing AA Batteries, Keys, Satellite Page, Waypoints, Tracks,
       Stopping Navigation and Additional Main Menu Tools. Menu wording may differ
-      from the supplied EN-PH edition. The full secured EN-PH PDF above is unchanged.</p>`
+      from the supplied EN-PH edition. The full secured EN-PH PDF in Original PDF &amp; voice settings below is unchanged.</p>`
   }
 ];

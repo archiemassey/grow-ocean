@@ -275,22 +275,23 @@ test('foreground clock has one interval, stops while hidden and refreshes on res
   assert.ok(ticks > 0);
 });
 
-test('four-tab grouping and Back preserve legacy and emergency deep links', () => {
-  for (const name of ['wiki', 'checklists', 'reminders', 'feedback', 'shortcuts', 'boat'])
+test('five-tab grouping and Back preserve legacy and emergency deep links', () => {
+  for (const name of ['checklists', 'reminders', 'feedback', 'shortcuts', 'boat', 'knots', 'stars', 'breathe'])
     assert.equal(primaryTab(name), 'boat');
   assert.equal(primaryTab('log'), 'log');
   assert.equal(primaryTab('entertain'), 'entertain');
   assert.equal(parentRoute('wiki', 'mob'), '#/wiki');
   assert.equal(parentRoute('wiki', 'official-rules-page-2'), '#/wiki/official-rules');
-  assert.equal(parentRoute('wiki'), '#/boat');
+  assert.equal(primaryTab('wiki'), 'wiki');
+  assert.equal(parentRoute('wiki'), null);
   assert.equal(parentRoute('checklists', 'grab'), '#/checklists');
   assert.equal(parentRoute('reminders'), '#/boat');
   assert.equal(parentRoute('log', 'watch'), '#/log');
   assert.equal(parentRoute('entertain', 'live'), '#/entertain');
-  assert.equal(parentRoute('procedures'), '#/home');
+  assert.equal(parentRoute('procedures'), '#/wiki');
   assert.equal(parentRoute('procedures', '4'), '#/procedures');
   assert.equal(parentRoute('procedures', 'flow'), '#/procedures');
-  assert.equal(primaryTab('procedures'), 'home');
+  assert.equal(primaryTab('procedures'), 'wiki');
   assert.equal(parentRoute('home'), null);
   assert.deepEqual(EMERGENCY_ROUTES,
     ['#/procedures', '#/procedures/flow', '#/procedures/4', '#/procedures/12', '#/procedures/5']);

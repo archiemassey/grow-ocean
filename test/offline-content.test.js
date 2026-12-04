@@ -4,7 +4,6 @@ import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { RULES_DOCUMENT, RULES_ARTICLES } from '../js/rules.js';
-import { CONTENT } from '../js/data/content.js';
 import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 
 const root = new URL('../', import.meta.url);
@@ -58,7 +57,7 @@ test('both complete Garmin manuals are bundled unchanged and precached with thei
   }
 });
 
-test('Boat opens the bundled water maker guide without a new route or network request', async () => {
+test('Boat contains interactive tools and routines, not wiki or other primary-tab content', async () => {
   const boat = await readFile(new URL('js/views/boat.js', root), 'utf8');
   const nodes = [];
   const render = vm.runInNewContext(boat.slice(boat.indexOf('export function renderBoat'))
@@ -67,10 +66,10 @@ test('Boat opens the bundled water maker guide without a new route or network re
     screenCard: () => ({})
   });
   render({ append() {} });
-  const link = nodes.find(node => node.tag === 'a' && node.href === '#/wiki/watermaker');
-  assert.ok(link);
-  const article = CONTENT.wiki.find(article => '#/wiki/' + article.id === link.href);
-  assert.ok(article?.body.includes('#/wiki/watermaker-run'));
+  const links = nodes.filter(node => node.tag === 'a').map(node => node.href);
+  for (const href of ['#/knots', '#/stars', '#/reminders', '#/breathe', '#/checklists', '#/shortcuts', '#/feedback'])
+    assert.ok(links.includes(href), href);
+  assert.ok(links.every(href => !/^#\/(wiki|procedures|log|entertain)(\/|$)/.test(href)));
   const worker = await readFile(new URL('service-worker.js', root), 'utf8');
   assert.ok(worker.includes("'./js/data/watermaker-guide.js'"));
 });
