@@ -19,10 +19,10 @@ const MIN = 60000;            // one minute in ms
 const DAY_MIN = 1440;         // minutes in 24h
 
 export const SCHEDULE_DEFAULTS = Object.freeze({
-  scheduleOn: false,     // is the computed schedule driving the timer?
+  scheduleOn: false,     // false: fixed duration 24/7; true: balanced day/night
   splitPct: 50,          // Rower 1's share of rowing time (clamped 35..65)
   nightShiftMin: 180,    // nominal single night stint (one per rower)
-  dayShiftMin: 90,       // target day stint length
+  dayShiftMin: 120,      // exact fixed duration, or target day stint in day/night mode
   nightStartMin: 20 * 60 // minutes past local midnight the night block begins (20:00)
 });
 
@@ -33,7 +33,7 @@ export function normaliseSchedule(settings = {}) {
   const s = { ...SCHEDULE_DEFAULTS, ...settings };
   const splitPct = clamp(Math.round(Number(s.splitPct) || 50), 35, 65);
   const nightShiftMin = clamp(Math.round(Number(s.nightShiftMin) || 180), 30, 300);
-  const dayShiftMin = clamp(Math.round(Number(s.dayShiftMin) || 90), 20, 180);
+  const dayShiftMin = clamp(Math.round(Number(s.dayShiftMin) || 120), 20, 180);
   const nightStartMin = ((Math.round(Number(s.nightStartMin) || 0) % DAY_MIN) + DAY_MIN) % DAY_MIN;
   return { scheduleOn: !!s.scheduleOn, splitPct, nightShiftMin, dayShiftMin, nightStartMin };
 }
@@ -124,6 +124,22 @@ export function nextHandovers(schedule, { count = 8, now = Date.now() } = {}) {
     t = end; i++;
   }
   return out;
+}
+
+/* Fixed-mode plans assume on-time swaps (or resume now when paused). Missing mode
+   retains the legacy day/night API; persisted settings always include the mode. */
+export function plannedHandovers(settings = {}, { count = 8, now = Date.now() } = {}) {
+  if (settings.scheduleOn !== false) return nextHandovers(computeSchedule(settings), { count, now });
+  const duration = normaliseSchedule({ ...settings, dayShiftMin: settings.dayShiftMin ?? settings.shiftMin }).dayShiftMin;
+  const step = duration * MIN;
+  const currentMin = Number.isFinite(settings.shiftMin) && settings.shiftMin >= 5 ? settings.shiftMin : duration;
+  const first = settings.pausedLeft > 0 ? now + settings.pausedLeft
+    : settings.shiftStart > 0 ? settings.shiftStart + currentMin * MIN : now + step;
+  const skipped = Math.max(0, Math.floor((now - first) / step) + 1);
+  const rowers = settings.activeRower === 'Rower 2' ? ['Rower 2', 'Rower 1'] : ['Rower 1', 'Rower 2'];
+  return Array.from({ length: count }, (_, i) => ({
+    at: first + (skipped + i) * step, onNext: rowers[(skipped + i + 1) % 2], part: 'fixed'
+  }));
 }
 
 /* Human summary of each rower's daily rowing total, e.g. "14h 24m". */

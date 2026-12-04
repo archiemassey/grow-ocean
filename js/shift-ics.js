@@ -9,7 +9,7 @@
    DOM-free and pure so it can be unit-tested. Uses UTC (Z) timestamps, so the alarms
    fire at the correct absolute instant regardless of the phone's time zone. */
 
-import { computeSchedule, nextHandovers as scheduleHandovers } from './shift-schedule.js';
+import { computeSchedule, nextHandovers as scheduleHandovers, plannedHandovers } from './shift-schedule.js';
 
 /* Upcoming handover timestamps (ms). A handover happens every shiftMin minutes from
    shiftStart. If no shift is running we anchor from `now` as a planning aid. */
@@ -55,7 +55,9 @@ export function icsStamp(ms) {
    Calendar event with a DISPLAY alarm `leadMin` minutes before. ASCII only
    (no emoji/em-dashes) to stay within iCalendar line-length rules safely. */
 export function buildWakeupICS(state, { count = 8, leadMin = 10, now = Date.now(), names = {} } = {}) {
-  const handovers = nextHandovers(state, { count, now });
+  if (state?.scheduleOn) return buildScheduleICS(state, { count, leadMin, now, names });
+  const handovers = state && Number.isFinite(state.shiftMin) && state.shiftMin >= 5
+    ? plannedHandovers({ ...state, scheduleOn: false }, { count, now }) : [];
   const dtstamp = icsStamp(now);
   const seq = seqFor(now);
   const label = labeller(names);
@@ -67,8 +69,8 @@ export function buildWakeupICS(state, { count = 8, leadMin = 10, now = Date.now(
     'METHOD:PUBLISH',
     'X-WR-CALNAME:gROW Ocean shift wake-ups'
   ];
-  handovers.forEach((at, i) => {
-    const onNext = label(rowerAfter(state, i));
+  handovers.forEach(({ at, onNext: rower }) => {
+    const onNext = label(rower);
     lines.push(
       'BEGIN:VEVENT',
       'UID:grow-ocean-handover-' + at + '@grow-ocean',
@@ -98,8 +100,7 @@ export function buildWakeupICS(state, { count = 8, leadMin = 10, now = Date.now(
      '24h'   - all her on-oars handovers in the next 24 hours
    Each kept handover is a 1-minute event with a DISPLAY alarm `leadMin` before. */
 export function buildRowerWakeupsICS(settings, { rower = 'Rower 1', horizon = '24h', leadMin = 10, now = Date.now(), names = {} } = {}) {
-  const schedule = computeSchedule(settings);
-  const all = scheduleHandovers(schedule, { count: 600, now });
+  const all = plannedHandovers(settings, { count: 600, now });
   const mine = all.filter(hv => hv.onNext === rower);
   const DAY_MS = 24 * 60 * 60000;
   let picks;
@@ -120,7 +121,7 @@ export function buildRowerWakeupsICS(settings, { rower = 'Rower 1', horizon = '2
     'X-WR-CALNAME:gROW Ocean wake-ups - ' + name
   ];
   picks.forEach(({ at, part }) => {
-    const when = part === 'night' ? 'night' : 'day';
+    const when = part === 'fixed' ? '24/7' : part === 'night' ? 'night' : 'day';
     lines.push(
       'BEGIN:VEVENT',
       'UID:grow-ocean-wake-' + slug + '-' + at + '@grow-ocean',
@@ -147,8 +148,7 @@ export function buildRowerWakeupsICS(settings, { rower = 'Rower 1', horizon = '2
    deterministic from the settings + the phone clock, so the resting rower's wake-ups
    line up exactly with the active rower's countdown. */
 export function buildScheduleICS(settings, { count = 12, leadMin = 10, now = Date.now(), names = {} } = {}) {
-  const schedule = computeSchedule(settings);
-  const handovers = scheduleHandovers(schedule, { count, now });
+  const handovers = plannedHandovers(settings, { count, now });
   const dtstamp = icsStamp(now);
   const seq = seqFor(now);
   const label = labeller(names);
@@ -161,7 +161,7 @@ export function buildScheduleICS(settings, { count = 12, leadMin = 10, now = Dat
     'X-WR-CALNAME:gROW Ocean shift schedule'
   ];
   handovers.forEach(({ at, onNext, part }) => {
-    const when = part === 'night' ? 'night' : 'day';
+    const when = part === 'fixed' ? '24/7' : part === 'night' ? 'night' : 'day';
     lines.push(
       'BEGIN:VEVENT',
       'UID:grow-ocean-schedule-' + at + '@grow-ocean',
@@ -201,7 +201,8 @@ export function buildCancelICS(settings, { days = 21, now = Date.now(), names = 
 
   // Schedule + per-rower wake UIDs across the horizon.
   const schedule = computeSchedule(settings);
-  scheduleHandovers(schedule, { count: 2000, now }).forEach(({ at, onNext }) => {
+  [...scheduleHandovers(schedule, { count: 2000, now }),
+    ...plannedHandovers(settings, { count: 2000, now })].forEach(({ at, onNext }) => {
     if (at > horizonMs) return;
     uids.add('grow-ocean-schedule-' + at + '@grow-ocean');
     const slug = onNext.toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -209,7 +210,8 @@ export function buildCancelICS(settings, { days = 21, now = Date.now(), names = 
   });
   // Running fixed-shift handover UIDs, when a manual shift is active.
   if (settings && Number.isFinite(settings.shiftStart) && settings.shiftStart) {
-    nextHandovers(settings, { count: 200, now }).forEach(at => {
+    [...nextHandovers(settings, { count: 2000, now }),
+      ...plannedHandovers({ ...settings, scheduleOn: false }, { count: 2000, now }).map(hv => hv.at)].forEach(at => {
       if (at <= horizonMs) uids.add('grow-ocean-handover-' + at + '@grow-ocean');
     });
   }

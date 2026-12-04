@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v39** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v40** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v39** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v40** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -90,11 +90,21 @@ The navigation respects safe areas and entertainment controls sit above it; on s
 screens those player controls scroll normally to leave room for the activity.
 No emergency approval/review banners are shipped in the app.
 
-Without a configured schedule, a new timer defaults to **two hours (120 minutes)**.
+New installs start in **Fixed duration 24/7** with the day / 24-hour duration set to
+**2h 00m**, the night duration set to **3h 00m**, and the **Day/night switch off**.
 Release **v39** also updates a previously saved, idle, unscheduled **90-minute**
 default to 120 once. Running/paused timers, other custom durations and day/night
 schedule lengths are preserved. The atomic migration records
 `manualTimerDefaultsVersion` in settings, so a later deliberate 90-minute choice stays.
+Release **v40** uses the saved **day / 24-hour duration** for every fixed-mode shift,
+including overnight. Enabling **Day/night** reveals the night length, night start and
+balance settings and uses the existing balanced 24-hour calculation; the actual
+day lengths are shown explicitly. **Save & Apply** applies either mode, without
+changing the chosen day target. Fixed-mode +/- adjustments affect only the current
+shift; Start, Reset and Swap use the saved fixed duration (resume preserves paused
+time). Previously saved, disabled schedule takeovers are repaired without restarting
+the current shift. Migration version 2 seeds the fixed setting from an existing
+manual duration, preserving agreed day/night targets.
 Home no longer
 has a Star guide link, leaving more room for **Record handover** on iPhone;
 the Star guide remains under Boat.
@@ -661,33 +671,44 @@ builder `buildRowerWakeupsICS(settings, { rower, horizon, leadMin })` filters th
 schedule handovers by `onNext === rower` and the chosen horizon. An **⏰ All handovers (both
 rowers)** button still exports the full handover list.
 
-**Day / night schedule + offline QR sync (`#/schedule`).** Home's ⚙️ sheet links to a
-**🗓️ Day / night schedule** screen (the same sliders also appear inline in the sheet). Two
-sliders set the **night** stint (one long unbroken
-rest each) and the **day** stint; a **balance** slider shares the rowing time if one rower is
-stronger. The maths (DOM-free `js/shift-schedule.js`) guarantees each rower's daily total is
+**Shift pattern + offline QR sync (`#/schedule`).** The same controls appear in Home's
+⚙️ sheet and the **Shift pattern** screen. With the **Day/night switch off**,
+**Fixed duration 24/7** uses the day / 24-hour duration exactly for every shift.
+Press Start and Swap on Home; previews and alarms assume on-time handovers, or
+resume now when paused. Night and balance controls are hidden and ignored.
+With the switch **on**, **Day/night** adds one night stint per rower (one long unbroken
+rest each), a night start time and a balance slider. The maths (DOM-free
+`js/shift-schedule.js`) guarantees each rower's daily total is
 exactly her balance share of 24h — 50/50 → 12h each, 60/40 → 14h24 / 9h36 — whatever the
 slider lengths, because every segment length (never the count) scales by the split, so strict
-alternation is preserved. When **“Use this schedule”** is on, Home's live countdown and the
+alternation is preserved. In **Day/night**, Home's live countdown and the
 `.ics` alarms are clocked off the computed stints (`currentSegment`, `nextHandovers`) rather
 than the fixed length. Sliders and the switch change a **preview**, not the saved timer.
+Both day and night durations, including the actual-stint readout and plan rows, use
+the same **hours/minutes** format (for example **1h 30m**).
 Press **Save & Apply** to persist and apply those changes; the button is disabled when
 there is nothing to apply, and a status line distinguishes unsaved previews from saved
-settings or a failed save. Applying snaps the day slider to the nearest
-whole computed stint (the live **“Actual day stint ≈ … min”** readout above it confirms the
-figure it actually uses). A subtle calendar/grid icon on Home shows that the saved schedule
+settings or a failed save. Applying preserves the selected day duration: fixed mode
+uses it exactly, while Day/night shows **“Actual day stint ≈ …”** and per-rower
+lengths from its balanced calculation. A two-hour day target can therefore produce
+**1h 48m** in Day/night, but never changes the saved fixed duration to 108 minutes.
+A subtle calendar/grid icon on Home shows that Day/night
 is enabled; its accessible label distinguishes schedule-driven timing from a manual
 timer takeover while scheduled alarms remain enabled. An always-visible
 **“Next 24 hours — N stints”** section lists every
-upcoming stint — `clock–clock`, ☀️/🌙 and named rower, with the current stint marked **now** —
+upcoming stint — `clock–clock` and named rower, plus ☀️/🌙 in Day/night, with the current stint marked **now** —
 rebuilt live from the sliders and the phone clock. This same **“Next 24 hours”** section also
 appears inline in **Home's ⚙️ settings sheet** (directly under Save & Apply), so you can see
-the plan without opening the QR/sync screen. The schedule is deterministic from the settings plus the phone clock
+the plan without opening the QR/sync screen. Day/night is deterministic from the settings plus the phone clock
 (anchored to local midnight + night start), so two phones holding the same settings compute
 identical handovers with **no shared start time**. The rowers stay awake and agree changes
 together, then re-sync by **QR**: one phone shows the schedule QR (`js/shift-qr.js` payload),
 the other scans it in-app with the camera — fully offline, no wifi, cloud or push. The QR
-code and in-app camera scan are **always visible** on the screen (no collapsed section). QR
+code and in-app camera scan are **always visible** on the screen (no collapsed section).
+QR payload v2 also shares the chosen mode; v1 codes still enable Day/night.
+Fixed-mode QR shares settings only: agree when to press Start/Swap together, as it
+does not copy a running stopwatch. Fixed previews and calendar exports use the
+same exact duration, with no night-only wake-ups. QR
 encode uses the vendored public-domain `js/vendor/qrcode.js`; scanning uses the vendored
 Apache-2.0 `js/vendor/jsqr.js`. A “Share as file” backup and schedule-based wake-up alarms
 are also provided. There is deliberately **no autonomous push** between phones.
@@ -778,7 +799,9 @@ Save with **Reminder on** checked to start the countdown.
 Use **Edit** on any built-in or personal reminder to change it, or **Delete** and confirm
 to remove it. Deletion cannot be undone. Changes are saved offline on this device only,
 survive app updates/restarts, and do not change another crew member's reminders.
-The Home screen includes personal reminders in **Next reminders**. Editing only the
+Personal reminders appear **before built-ins**, regardless of category, both in
+the full list and Home's **Next reminders**. Home sorts by due time within each
+group; editing a built-in does not turn it into a personal reminder. Editing only the
 title, details or category keeps the existing deadline; changing the schedule starts
 a new countdown. **Done** resets an enabled reminder's countdown; **+15m** snoozes it.
 Event-based safety prompts are unchanged.

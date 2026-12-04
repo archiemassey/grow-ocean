@@ -3,25 +3,24 @@
    first-class, Emergency + reminders always visible. */
 import { h, go, toast, openCalendarFile } from '../app.js';
 import { db } from '../db.js';
-import { getReminderState, listScheduled } from '../reminders.js';
+import { getReminderState, listScheduled, isPersonalReminder } from '../reminders.js';
 import { APP_RELEASE, checkForUpdates } from '../updates.js';
 import { getShiftPerspective } from '../shift-perspective.js';
 import { shiftStore, shiftDisplay, rowerName } from '../shift-state.js';
 import { buildWakeupICS, buildCancelICS } from '../shift-ics.js';
-import { computeSchedule, formatHours, currentSegment, nextHandovers } from '../shift-schedule.js';
+import { computeSchedule, formatHours, currentSegment, plannedHandovers } from '../shift-schedule.js';
 import { currentStint, reconcile, summariseStints } from '../stint-log.js';
 import { HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex } from '../data/encouragement.js';
 import { rememberBoatPosition } from '../theme.js';
 
 const clock = ms => new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
 const otherRower = r => (r === 'Rower 1' ? 'Rower 2' : 'Rower 1');
-const mins = n => Math.round(n) + ' min';
 const timeLabel = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 /* Saved schedule fields with the same fallbacks the schedule screen uses. */
 const schedFields = (s = {}) => ({
   scheduleOn: !!s.scheduleOn,
   nightShiftMin: Number.isFinite(s.nightShiftMin) ? s.nightShiftMin : 180,
-  dayShiftMin: Number.isFinite(s.dayShiftMin) ? s.dayShiftMin : 90,
+  dayShiftMin: Number.isFinite(s.dayShiftMin) ? s.dayShiftMin : 120,
   splitPct: Number.isFinite(s.splitPct) ? s.splitPct : 50,
   nightStartMin: Number.isFinite(s.nightStartMin) ? s.nightStartMin : 1200
 });
@@ -188,7 +187,8 @@ export async function renderHome(view, param, signal) {
 
   // ---- Embedded day / night schedule (sliders moved into the sheet) ----
   const init = schedFields(shiftStore.snapshot().state || {});
-  const schedToggle = h('input', { type: 'checkbox', id: 'homeSchedOn', ...(init.scheduleOn ? { checked: true } : {}) });
+  const schedToggle = h('input', { type: 'checkbox', role: 'switch', id: 'homeSchedOn',
+    'aria-describedby': 'homeModeHint', ...(init.scheduleOn ? { checked: true } : {}) });
   const slider = (id, label, min, max, step, value, fmt) => {
     const input = h('input', { type: 'range', id, min: String(min), max: String(max), step: String(step),
       value: String(value), 'aria-label': label });
@@ -197,19 +197,30 @@ export async function renderHome(view, param, signal) {
     return { row: h('label', { class: 'bx-slider sched-slider' }, [h('span', {}, label), input, out]), input, out, fmt };
   };
   const nightS = slider('homeNight', 'Night stint (one each)', 30, 300, 15, init.nightShiftMin, v => formatHours(v));
-  const dayS = slider('homeDay', 'Day stint (target)', 20, 180, 5, init.dayShiftMin, v => mins(v));
+  const dayS = slider('homeDay', 'Day / 24-hour shift duration', 20, 180, 5, init.dayShiftMin, v => formatHours(v));
   const splitS = slider('homeSplit', 'Balance · R1 share', 35, 65, 5, init.splitPct,
     v => 'R1 ' + v + '% / R2 ' + (100 - v) + '%');
   const nightStartInput = h('input', { type: 'time', id: 'homeNightStart', value: timeLabel(init.nightStartMin) });
   nightStartInput.addEventListener?.('input', () => updatePreview());
+  const modeTitle = h('strong', { id: 'homeTimerMode' });
+  const modeHint = h('p', { class: 'hint', id: 'homeModeHint' });
+  const nightFields = h('div', {}, [nightS.row, splitS.row,
+    h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput])]);
   function currentInputs() {
     const [hh, mm] = (nightStartInput.value || '20:00').split(':').map(n => parseInt(n, 10) || 0);
     return {
+      scheduleOn: !!schedToggle.checked,
       splitPct: +splitS.input.value,
       nightShiftMin: +nightS.input.value,
       dayShiftMin: +dayS.input.value,
       nightStartMin: hh * 60 + mm
     };
+  }
+  function previewSettings() {
+    const saved = shiftStore.snapshot().state || {};
+    const inputs = currentInputs();
+    return { ...saved, ...inputs,
+      shiftMin: inputs.dayShiftMin === saved.dayShiftMin ? saved.shiftMin : inputs.dayShiftMin };
   }
   const totalsEl = h('div', { class: 'sched-totals', 'aria-live': 'polite' });
   const actualEl = h('p', { class: 'sched-actual hint', 'aria-live': 'polite' });
@@ -238,12 +249,13 @@ export async function renderHome(view, param, signal) {
   };
   function renderPlan() {
     const now = Date.now();
-    const sched = computeSchedule(currentInputs());
+    const settings = previewSettings();
     const horizon = now + 24 * 60 * 60 * 1000;
     const rows = [];
-    const cur = currentSegment(sched, now);
+    const points = plannedHandovers(settings, { count: 120, now });
+    const cur = settings.scheduleOn ? currentSegment(computeSchedule(settings), now)
+      : { rower: otherRower(points[0].onNext), part: 'fixed', endsAt: points[0].at };
     if (cur) rows.push({ start: now, end: cur.endsAt, rower: cur.rower, part: cur.part, now: true });
-    const points = nextHandovers(sched, { count: 120, now });
     for (let k = 0; k < points.length - 1; k++) {
       if (points[k].at >= horizon) break;
       rows.push({ start: points[k].at, end: points[k + 1].at, rower: points[k].onNext, part: points[k].part });
@@ -253,12 +265,20 @@ export async function renderHome(view, param, signal) {
       const dur = Math.max(1, Math.round((r.end - r.start) / 60000));
       return h('div', { class: 'plan-row' + (r.now ? ' now' : '') }, [
         h('span', { class: 'plan-time' }, clock(r.start) + '–' + clock(r.end)),
-        h('span', { class: 'plan-rower' }, (r.part === 'night' ? '🌙 ' : '☀️ ') + planName(r.rower)),
-        h('span', { class: 'plan-dur' }, (r.now ? 'now · ' : '') + dur + ' min')
+        h('span', { class: 'plan-rower' }, (r.part === 'fixed' ? '' : r.part === 'night' ? '🌙 ' : '☀️ ') + planName(r.rower)),
+        h('span', { class: 'plan-dur' }, (r.now ? 'now · ' : '') + formatHours(dur))
       ]);
     }));
   }
   function updatePreview() {
+    const dayNight = !!schedToggle.checked;
+    modeTitle.textContent = dayNight ? 'Day/night' : 'Fixed duration 24/7';
+    modeHint.textContent = dayNight
+      ? 'On: add one night shift each from the chosen night start. Day duration is a target: the balanced 24-hour plan calculates the actual lengths shown below.'
+      : 'Off: use the day / 24-hour duration for every shift, all day and night. Press ▶ to start and ⇄ at handover. The plan assumes on-time swaps (or resume now if paused).';
+    nightFields.hidden = !dayNight;
+    nightS.input.disabled = splitS.input.disabled = nightStartInput.disabled = !dayNight;
+    totalsEl.hidden = !dayNight;
     const sched = computeSchedule(currentInputs());
     const r1 = formatHours(sched.perRowerMin['Rower 1']);
     const r2 = formatHours(sched.perRowerMin['Rower 2']);
@@ -266,8 +286,9 @@ export async function renderHome(view, param, signal) {
     totalsEl.replaceChildren(
       h('strong', {}, 'Rower 1 ' + r1), h('span', {}, ' · '),
       h('strong', {}, 'Rower 2 ' + r2), h('span', {}, ' ' + (even ? '✓ even' : '· chosen split')));
-    actualEl.textContent = 'Actual day stint ≈ ' + Math.round(sched.dayShiftActualMin) +
-      ' min · ' + (sched.dayPairs * 2) + ' day stints.';
+    actualEl.textContent = dayNight ? 'Actual day stint ≈ ' + formatHours(sched.dayShiftActualMin) +
+      ' · ' + (sched.dayPairs * 2) + ' day stints.'
+      : 'Every shift: ' + formatHours(+dayS.input.value) + ' · night duration is not used.';
     renderPlan();
     updateScheduleStatus();
   }
@@ -287,18 +308,13 @@ export async function renderHome(view, param, signal) {
     scheduleSaving = true;
     updateScheduleStatus();
     try {
-      // Snap the Day-stint slider to the stint length the maths actually uses, so the
-      // target you see matches reality, then persist that.
-      const snap = Math.max(20, Math.min(180,
-        Math.round(computeSchedule(currentInputs()).dayShiftActualMin / 5) * 5));
-      if (snap !== +dayS.input.value) { dayS.input.value = String(snap); dayS.out.textContent = dayS.fmt(snap); }
-      const partial = { ...currentInputs(), scheduleOn: schedToggle.checked };
+      const partial = currentInputs();
       // Hand the dial back to the live schedule so the recalculated stint shows at once
       // (a prior ▶/⏸/↺/±5 would otherwise leave the manual stopwatch owning the timer).
       if (schedToggle.checked) partial.manualOn = false;
       await shiftStore.setSchedule(partial);
       updatePreview();
-      toast(schedToggle.checked ? 'Schedule saved — now driving the timer' : 'Schedule saved');
+      toast(schedToggle.checked ? 'Day/night plan applied' : 'Fixed duration 24/7 applied');
     } catch {
       scheduleSaving = false;
       saveBtn.disabled = false;
@@ -371,14 +387,13 @@ export async function renderHome(view, param, signal) {
     h('label', { class: 'sched-field' }, [h('span', {}, 'Rower 1'), r1NameInput]),
     h('label', { class: 'sched-field' }, [h('span', {}, 'Rower 2'), r2NameInput]),
     h('div', { class: 'btnrow' }, [saveNamesBtn]),
-    h('p', { class: 'sheet-lbl' }, 'Day / night schedule'),
+    h('p', { class: 'sheet-lbl' }, 'Shift pattern'),
+    modeTitle,
     h('label', { class: 'switch-row' }, [
       h('span', { class: 'switch' }, [schedToggle, h('span', { class: 'slider' })]),
-      h('span', {}, 'Drive the timer & alarms from this schedule')
+      h('span', {}, 'Day/night: use a different night duration')
     ]),
-    actualEl,
-    nightS.row, dayS.row, splitS.row,
-    h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput]),
+    modeHint, dayS.row, nightFields, actualEl,
     totalsEl,
     h('div', { class: 'btnrow' }, [saveBtn]),
     scheduleSaveStatus,
@@ -548,7 +563,8 @@ export async function renderHome(view, param, signal) {
     const reminders = await listScheduled();
     const states = await Promise.all(reminders.map(r => getReminderState(r.id)));
     if (signal?.aborted) return;
-    const upcoming = states.filter(s => s?.on && s.nextDue).sort((a, b) => a.nextDue - b.nextDue).slice(0, 3);
+    const upcoming = states.filter(s => s?.on && s.nextDue)
+      .sort((a, b) => Number(isPersonalReminder(b)) - Number(isPersonalReminder(a)) || a.nextDue - b.nextDue).slice(0, 3);
     remBody.replaceChildren(...(upcoming.length ? upcoming.map(s => {
       const reminder = reminders.find(r => r.id === s.id);
       const mins = Math.round((s.nextDue - Date.now()) / 60000);

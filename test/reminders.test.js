@@ -49,7 +49,7 @@ function harness({ records = new Map(), native = false } = {}) {
   context.Notification = Notification;
   context.window.Notification = Notification;
   const api = runInNewContext(engineSource + `\n({
-    listScheduled, findScheduled, saveReminder, deleteReminder, getReminderState,
+    listScheduled, findScheduled, isPersonalReminder, saveReminder, deleteReminder, getReminderState,
     setReminderEnabled, snooze, markDoneNow, initReminderEngine, rescheduleAllNative, computeOccurrences
   });`, context);
   return {
@@ -103,6 +103,20 @@ test('editing text keeps the deadline, changing schedule resets it, and on/off r
   assert.equal((await fixture.getReminderState(reminder.id)).nextDue, due - HOUR + 15 * 60000);
   await fixture.markDoneNow(reminder.id);
   assert.equal((await fixture.getReminderState(reminder.id)).nextDue, due + 2 * HOUR);
+});
+
+test('personal reminders lead every category without treating edited built-ins as personal', async () => {
+  const fixture = harness();
+  await fixture.initReminderEngine();
+  const first = await fixture.saveReminder(null, { ...fields, category: CONTENT.scheduled[0].category });
+  const second = await fixture.saveReminder(null, { ...fields, title: 'Second personal', category: 'Other' });
+  await fixture.saveReminder(CONTENT.scheduled[0].id, { ...fields, title: 'Edited built-in' });
+  const reminders = await fixture.listScheduled();
+  assert.deepEqual(Array.from(reminders.slice(0, 2), r => r.id), [first.id, second.id]);
+  const ui = viewHarness(fixture);
+  await ui.render();
+  const text = ui.view.textContent;
+  assert.ok(text.indexOf('Second personal') < text.indexOf('Edited built-in'), 'all personal categories precede built-ins');
 });
 
 test('invalid inputs and storage errors do not save changes', async () => {
@@ -317,7 +331,8 @@ test('reminder editor keeps entered values and shows storage failures instead of
 test('Home next reminders includes a custom reminder and excludes a deleted built-in', async () => {
   const fixture = harness();
   await fixture.initReminderEngine();
-  await fixture.saveReminder(null, { ...fields, title: 'Crew kit check', intervalH: 0.5 });
+  await fixture.saveReminder(null, { ...fields, title: 'Crew kit check', intervalH: 24 });
+  await fixture.saveReminder('suncream', { ...fields, title: 'Earlier built-in', intervalH: 0.25 });
   await fixture.deleteReminder('hydration');
   const ui = viewHarness(fixture);
   const homeSource = await readFile(new URL('../js/views/home.js', import.meta.url), 'utf8');
@@ -327,5 +342,8 @@ test('Home next reminders includes a custom reminder and excludes a deleted buil
     ...fixture, view: ui.view, h: ui.h, signal: null, go() {}, Date: fixture.context.Date
   });
   assert.match(ui.view.textContent, /Crew kit check/);
+  assert.match(ui.view.textContent, /Earlier built-in/);
+  assert.ok(ui.view.textContent.indexOf('Crew kit check') < ui.view.textContent.indexOf('Earlier built-in'),
+    'personal reminders lead even when built-ins are due sooner');
   assert.doesNotMatch(ui.view.textContent, /Hydration & electrolytes/);
 });

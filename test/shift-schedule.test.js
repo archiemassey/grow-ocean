@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   computeSchedule, normaliseSchedule, nextHandovers, currentSegment,
-  cycleAnchor, formatHours, SCHEDULE_DEFAULTS
+  cycleAnchor, formatHours, SCHEDULE_DEFAULTS, plannedHandovers
 } from '../js/shift-schedule.js';
 
 const sum = (segs, rower) => segs.filter(s => s.rower === rower).reduce((a, s) => a + s.min, 0);
@@ -103,6 +103,24 @@ test('currentSegment identifies the live stint and its end', () => {
 test('formatHours renders hours and padded minutes', () => {
   assert.equal(formatHours(864), '14h 24m');
   assert.equal(formatHours(720), '12h 00m');
+});
+
+test('fixed plans use the exact daytime duration across midnight, ignoring night and balance settings', () => {
+  const start = new Date(2026, 0, 9, 23, 30).getTime();
+  const now = start + 10 * 60000;
+  const settings = { scheduleOn: false, dayShiftMin: 95, shiftMin: 95,
+    shiftStart: start, activeRower: 'Rower 2', nightShiftMin: 300, splitPct: 65 };
+  const points = plannedHandovers(settings, { now, count: 40 });
+  assert.equal(points[0].at, start + 95 * 60000);
+  assert.equal(points[0].onNext, 'Rower 1');
+  for (let i = 1; i < points.length; i++) {
+    assert.equal(points[i].at - points[i - 1].at, 95 * 60000);
+    assert.notEqual(points[i].onNext, points[i - 1].onNext);
+    assert.equal(points[i].part, 'fixed');
+  }
+  const paused = plannedHandovers({ ...settings, pausedLeft: 20 * 60000, shiftStart: null }, { now, count: 2 });
+  assert.equal(paused[0].at, now + 20 * 60000);
+  assert.equal(paused[1].at - paused[0].at, 95 * 60000);
 });
 
 test('defaults are exported and sane', () => {

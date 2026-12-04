@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { getShiftPerspective, SHIFT_PERSPECTIVES } from '../js/shift-perspective.js';
 import { createShiftStore, shiftDisplay, rowerName } from '../js/shift-state.js';
-import { computeSchedule, formatHours, currentSegment, nextHandovers } from '../js/shift-schedule.js';
+import { computeSchedule, formatHours, currentSegment, plannedHandovers } from '../js/shift-schedule.js';
 import { currentStint, reconcile, summariseStints } from '../js/stint-log.js';
 import { HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex } from '../js/data/encouragement.js';
 
@@ -102,7 +102,7 @@ function homeHarness(db) {
   const shiftStore = createShiftStore(db, { now: () => now });
   const render = vm.runInNewContext(homeSource + '\nrenderHome;', {
     db, getShiftPerspective, shiftStore, shiftDisplay, rowerName, computeSchedule, formatHours,
-    currentSegment, nextHandovers,
+    currentSegment, plannedHandovers,
     currentStint, reconcile, summariseStints,
     HANDOVER_PRAISE, STINT_ENCOURAGEMENT, fillMessage, nextCycleIndex,
     rememberBoatPosition() {},
@@ -152,11 +152,25 @@ test('Home shows saved schedule status, keeps the full 24-hour plan visible and 
   assert.equal(plan.tag, 'section');
   assert.ok(plan.children[1].children.length > 0);
   assert.equal(indicator.hidden, true);
+  const durationLabel = id => home.nodes().find(node => node.tag === 'label' &&
+    node.children.some(child => child.id === id)).children[2];
+  assert.equal(durationLabel('homeNight').textContent, '3h 00m');
+  assert.equal(durationLabel('homeDay').textContent, '2h 00m');
+  assert.equal(home.nodes().find(node => node.id === 'homeTimerMode').textContent, 'Fixed duration 24/7');
+  assert.equal(home.nodes().find(node => node.id === 'homeNight').disabled, true);
   const toggle = home.nodes().find(node => node.id === 'homeSchedOn');
   const save = home.button('Save & Apply');
   assert.equal(save.disabled, true);
+  const day = home.nodes().find(node => node.id === 'homeDay');
+  day.value = '105';
+  day.oninput();
+  assert.equal(durationLabel('homeDay').textContent, '1h 45m');
+  assert.ok(home.nodes().some(node => node.textContent.startsWith('Every shift: 1h 45m')));
   toggle.checked = true;
   toggle.onchange();
+  assert.equal(home.nodes().find(node => node.id === 'homeTimerMode').textContent, 'Day/night');
+  assert.equal(home.nodes().find(node => node.id === 'homeNight').disabled, false);
+  assert.ok(home.nodes().some(node => node.textContent.startsWith('Actual day stint ≈ 1h 48m')));
   assert.equal(save.disabled, false);
   assert.equal(indicator.hidden, true, 'unsaved preview must not claim schedule is enabled');
   assert.notEqual(await db.getSetting('scheduleOn'), true);
@@ -172,6 +186,9 @@ test('Home shows saved schedule status, keeps the full 24-hour plan visible and 
   await save.onclick();
   assert.equal(indicator.hidden, true);
   assert.equal(await db.getSetting('scheduleOn'), false);
+  assert.equal(await db.getSetting('shiftMin'), 105);
+  await home.button('⇄').onclick();
+  assert.equal(await db.getSetting('shiftMin'), 105);
 });
 
 test('Home keeps a failed schedule preview unsaved and offers a retry', async () => {

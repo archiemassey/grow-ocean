@@ -45,7 +45,7 @@ const routes = {
   shortcuts: { title: 'Siri Setup', tab: 'home', render: renderShortcuts },
   stars: { title: 'Voyage Star Guide', tab: 'boat', render: renderStars },
   breathe: { title: 'Breath work & recovery', tab: 'boat', render: renderBreathe },
-  schedule: { title: 'Day / night schedule', tab: 'home', render: renderSchedule }
+  schedule: { title: 'Shift pattern', tab: 'home', render: renderSchedule }
 };
 
 /* ---------- shared UI helpers, exported for views ---------- */

@@ -3,7 +3,7 @@
 
 import { h, toast } from '../app.js';
 import { CONTENT } from '../data/content.js';
-import { getReminderState, listScheduled, saveReminder, deleteReminder,
+import { getReminderState, listScheduled, isPersonalReminder, saveReminder, deleteReminder,
   setReminderEnabled, snooze, markDoneNow, rescheduleAllNative } from '../reminders.js';
 import { isNative } from '../notify.js';
 
@@ -93,41 +93,46 @@ async function drawScheduled(wrap, errorMessage = '') {
   }, 'Retry phone notifications'));
   const reminders = await listScheduled();
   if (!reminders.length) wrap.append(h('p', { class: 'empty' }, 'No scheduled reminders. Add one to get started.'));
-  const cats = [...new Set(reminders.map((r) => r.category))];
-  for (const cat of cats) {
-    wrap.append(h('div', { class: 'cat-head' }, cat));
-    for (const r of reminders.filter((x) => x.category === cat)) {
-      const s = await getReminderState(r.id);
-      if (!s) continue;
-      const every = r.time ? ('daily ' + r.time) : ('every ' + r.intervalH + 'h');
-      const due = h('span', { class: 'd' }, every + ' · ' + timeLabel(s));
+  for (const personal of [true, false]) {
+      const group = reminders.filter(r => isPersonalReminder(r) === personal);
+      if (!group.length) continue;
+      wrap.append(h('h3', {}, personal ? 'Personal reminders' : 'Built-in reminders'));
+      const cats = [...new Set(group.map((r) => r.category))];
+      for (const cat of cats) {
+        wrap.append(h('div', { class: 'cat-head' }, cat));
+        for (const r of group.filter((x) => x.category === cat)) {
+          const s = await getReminderState(r.id);
+          if (!s) continue;
+          const every = r.time ? ('daily ' + r.time) : ('every ' + r.intervalH + 'h');
+          const due = h('span', { class: 'd' }, every + ' · ' + timeLabel(s));
 
-      const input = h('input', { type: 'checkbox', 'aria-label': r.title + ' on' });
-      input.checked = s.on;
-      input.addEventListener('change', async () => {
-        input.disabled = true;
-        await run(() => setReminderEnabled(r.id, input.checked));
-      });
-      const sw = h('label', { class: 'switch' }, [input, h('span', { class: 'slider' })]);
+          const input = h('input', { type: 'checkbox', 'aria-label': r.title + ' on' });
+          input.checked = s.on;
+          input.addEventListener('change', async () => {
+            input.disabled = true;
+            await run(() => setReminderEnabled(r.id, input.checked));
+          });
+          const sw = h('label', { class: 'switch' }, [input, h('span', { class: 'slider' })]);
 
-      const row = h('div', { class: 'listrow' }, [
-        h('span', { class: 'lead' }, r.voice ? '🔊' : '⏰'),
-        h('span', { class: 'body' }, [h('span', { class: 't' }, r.title), h('span', { class: 'd' }, r.detail), due]),
-        sw
-      ]);
-      const actions = h('div', { class: 'btnrow', style: 'margin:-4px 0 10px' }, [
-        h('button', { class: 'btn small ghost', onclick: () => run(() => markDoneNow(r.id)) }, '✓ Done'),
-        h('button', { class: 'btn small ghost', disabled: !s.on, onclick: () => run(() => snooze(r.id, 15)) }, '😴 +15m'),
-        h('button', { class: 'btn small ghost', 'aria-label': 'Edit ' + r.title,
-          onclick: () => reminderEditor(editor, r, s, redraw) }, 'Edit'),
-        h('button', { class: 'btn small ghost', 'aria-label': 'Delete ' + r.title, onclick: () => {
-          if (window.confirm('Delete "' + r.title + '" on this device? This cannot be undone.'))
-            return run(() => deleteReminder(r.id));
-        } }, 'Delete'),
-      ]);
-      wrap.append(row, actions);
+          const row = h('div', { class: 'listrow' }, [
+            h('span', { class: 'lead' }, r.voice ? '🔊' : '⏰'),
+            h('span', { class: 'body' }, [h('span', { class: 't' }, r.title), h('span', { class: 'd' }, r.detail), due]),
+            sw
+          ]);
+          const actions = h('div', { class: 'btnrow', style: 'margin:-4px 0 10px' }, [
+            h('button', { class: 'btn small ghost', onclick: () => run(() => markDoneNow(r.id)) }, '✓ Done'),
+            h('button', { class: 'btn small ghost', disabled: !s.on, onclick: () => run(() => snooze(r.id, 15)) }, '😴 +15m'),
+            h('button', { class: 'btn small ghost', 'aria-label': 'Edit ' + r.title,
+              onclick: () => reminderEditor(editor, r, s, redraw) }, 'Edit'),
+            h('button', { class: 'btn small ghost', 'aria-label': 'Delete ' + r.title, onclick: () => {
+              if (window.confirm('Delete "' + r.title + '" on this device? This cannot be undone.'))
+                return run(() => deleteReminder(r.id));
+            } }, 'Delete'),
+          ]);
+          wrap.append(row, actions);
+        }
     }
-  }
+    }
 }
 
 function drawEvents(wrap) {

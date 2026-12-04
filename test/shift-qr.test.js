@@ -33,3 +33,14 @@ test('decode rejects foreign or malformed QR content', () => {
   assert.equal(decodeSchedulePayload(JSON.stringify({ t: 'something-else' })), null);
   assert.equal(decodeSchedulePayload('https://example.com'), null);
 });
+
+test('QR shares fixed mode without enabling night shifts; legacy codes still mean day/night', () => {
+  const fixed = decodeSchedulePayload(encodeSchedulePayload({ scheduleOn: false, dayShiftMin: 95, nightShiftMin: 180 }));
+  assert.equal(fixed.scheduleOn, false);
+  assert.equal(fixed.dayShiftMin, 95);
+  assert.equal(fixed.nightShiftMin, 180);
+  const legacy = decodeSchedulePayload(JSON.stringify({ t: 'grow-ocean-schedule', v: 1, ds: 90, ns: 180 }));
+  assert.equal(legacy.scheduleOn, true);
+  assert.equal(legacy.dayShiftMin, 90);
+  assert.equal(decodeSchedulePayload(JSON.stringify({ t: 'grow-ocean-schedule', v: 99 })), null);
+});

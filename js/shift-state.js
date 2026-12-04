@@ -6,7 +6,7 @@ export const SHIFT_DEFAULTS = Object.freeze({
   manualTimerDefaultsVersion: 0,
   // Day/night schedule (deterministic from these settings + the phone clock, so two
   // phones with the same settings stay in sync without sharing a start time).
-  scheduleOn: false, splitPct: 50, nightShiftMin: 180, dayShiftMin: 90, nightStartMin: 1200,
+  scheduleOn: false, splitPct: 50, nightShiftMin: 180, dayShiftMin: 120, nightStartMin: 1200,
   // One-off current-stint nudge (±5): adjustMin shifts ONLY this phone's live handover
   // for the stint whose start is adjustSeg, then self-expires at the next changeover.
   adjustMin: 0, adjustSeg: 0,
@@ -117,6 +117,14 @@ function seedManual(state, now) {
   };
 }
 
+function restoreFixedTimer(state) {
+  return {
+    ...state, shiftMin: state.dayShiftMin, manualOn: false,
+    adjustMin: 0, adjustSeg: 0,
+    pausedLeft: Math.min(state.pausedLeft, state.dayShiftMin * 60000)
+  };
+}
+
 // One timestamp-based state source for Home and the shell. No view owns a timer.
 export function createShiftStore(storage, { now = Date.now, broadcast = () => {} } = {}) {
   let state = null, error = null, queue = Promise.resolve();
@@ -140,14 +148,24 @@ export function createShiftStore(storage, { now = Date.now, broadcast = () => {}
     refresh() {
       return enqueue(async () => {
         const saved = validate(await storage.getSettings(SHIFT_DEFAULTS));
-        if (saved.manualTimerDefaultsVersion >= 1) return saved;
+        if (saved.manualTimerDefaultsVersion >= 2 && (saved.scheduleOn || !saved.manualOn)) return saved;
         return storage.updateSettings(SHIFT_DEFAULTS, current => {
-          const latest = validate(current);
-          if (latest.manualTimerDefaultsVersion >= 1) return latest;
+          let latest = validate(current);
+          // A scheduled stopwatch duration must not become the fixed-mode default.
+          if (!latest.scheduleOn && latest.manualOn) {
+            if (latest.manualTimerDefaultsVersion < 2) latest = { ...latest, dayShiftMin: SHIFT_DEFAULTS.dayShiftMin };
+            latest = restoreFixedTimer(latest);
+          }
+          if (latest.manualTimerDefaultsVersion >= 2) return latest;
           // Old installations persisted 90 even without choosing a duration.
-          const migrate = latest.shiftMin === 90 && !latest.scheduleOn &&
+          const migrate = latest.manualTimerDefaultsVersion < 1 && latest.shiftMin === 90 && !latest.scheduleOn &&
             latest.shiftStart === null && latest.pausedLeft === 0;
-          return { ...latest, shiftMin: migrate ? 120 : latest.shiftMin, manualTimerDefaultsVersion: 1 };
+          const shiftMin = migrate ? 120 : latest.shiftMin;
+          // Existing fixed timers become the initial 24/7 setting; schedules keep
+          // their agreed day/night targets.
+          const dayShiftMin = latest.scheduleOn ? latest.dayShiftMin
+            : normaliseSchedule({ dayShiftMin: shiftMin }).dayShiftMin;
+          return { ...latest, shiftMin, dayShiftMin, manualTimerDefaultsVersion: 2 };
         });
       });
     },
@@ -211,6 +229,8 @@ export function createShiftStore(storage, { now = Date.now, broadcast = () => {}
           next.shiftMin = Math.max(5, Math.min(600, next.shiftMin + delta));
           if (next.pausedLeft > 0) next.pausedLeft = Math.min(next.pausedLeft, next.shiftMin * 60000);
         } else throw new Error('Unknown shift action');
+        if (!base.scheduleOn && (action === 'swap' || action === 'reset' ||
+            (action === 'start' && base.pausedLeft === 0))) next.shiftMin = base.dayShiftMin;
         return validate(next);
       }));
       broadcast();
@@ -223,10 +243,14 @@ export function createShiftStore(storage, { now = Date.now, broadcast = () => {}
       broadcast();
       return result;
     },
-    // Merge schedule settings (sliders / Re-calc / QR apply). Values are clamped by validate().
+    // Merge schedule settings (sliders / Save & Apply / QR apply).
     async setSchedule(partial) {
-      const result = await enqueue(() => storage.updateSettings(SHIFT_DEFAULTS, saved =>
-        validate({ ...validate(saved), ...partial })));
+      const result = await enqueue(() => storage.updateSettings(SHIFT_DEFAULTS, saved => {
+        const base = validate(saved);
+        const next = validate({ ...base, ...partial });
+        return !next.scheduleOn && (base.scheduleOn || base.manualOn || next.dayShiftMin !== base.dayShiftMin)
+          ? restoreFixedTimer(next) : next;
+      }));
       broadcast();
       return result;
     }

@@ -15,14 +15,13 @@
 
 import { h, toast, shareOrDownload, openCalendarFile } from '../app.js';
 import { shiftStore, rowerName } from '../shift-state.js';
-import { computeSchedule, formatHours, currentSegment, nextHandovers } from '../shift-schedule.js';
+import { computeSchedule, formatHours, currentSegment, plannedHandovers } from '../shift-schedule.js';
 import { encodeSchedulePayload, decodeSchedulePayload } from '../shift-qr.js';
 import { buildScheduleICS, buildRowerWakeupsICS, buildCancelICS } from '../shift-ics.js';
 import { readPreference, savePreference } from '../speech.js';
 import qrcode from '../vendor/qrcode.js';
 import jsQR from '../vendor/jsqr.js';
 
-const mins = n => Math.round(n) + ' min';
 const timeLabel = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
 const clockOf = ms => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
 const MY_ROWER_KEY = 'grow-ocean-my-rower';
@@ -38,7 +37,8 @@ export async function renderSchedule(view, param, signal) {
   const icsNames = { 'Rower 1': r1Name, 'Rower 2': r2Name };
 
   /* ---- controls ---- */
-  const toggle = h('input', { type: 'checkbox', id: 'schedOn', ...(saved.scheduleOn ? { checked: true } : {}) });
+  const toggle = h('input', { type: 'checkbox', role: 'switch', id: 'schedOn',
+    'aria-describedby': 'schedModeHint', ...(saved.scheduleOn ? { checked: true } : {}) });
 
   const slider = (id, label, min, max, step, value, fmt) => {
     const input = h('input', { type: 'range', id, min: String(min), max: String(max), step: String(step),
@@ -54,20 +54,31 @@ export async function renderSchedule(view, param, signal) {
 
   const nightS = slider('schedNight', 'Night stint (one each)', 30, 300, 15,
     Number.isFinite(saved.nightShiftMin) ? saved.nightShiftMin : 180, v => formatHours(v));
-  const dayS = slider('schedDay', 'Day stint (target)', 20, 180, 5,
-    Number.isFinite(saved.dayShiftMin) ? saved.dayShiftMin : 90, v => mins(v));
+  const dayS = slider('schedDay', 'Day / 24-hour shift duration', 20, 180, 5,
+    Number.isFinite(saved.dayShiftMin) ? saved.dayShiftMin : 120, v => formatHours(v));
   const splitS = slider('schedSplit', 'Balance (Rower 1 share)', 35, 65, 5,
     Number.isFinite(saved.splitPct) ? saved.splitPct : 50,
     v => 'R1 ' + v + '% / R2 ' + (100 - v) + '%');
+  const modeTitle = h('strong', { id: 'schedTimerMode' });
+  const modeHint = h('p', { class: 'hint', id: 'schedModeHint' });
+  const nightFields = h('div', {}, [nightS.row, splitS.row,
+    h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput])]);
 
   function currentInputs() {
     const [hh, mm] = (nightStartInput.value || '20:00').split(':').map(n => parseInt(n, 10) || 0);
     return {
+      scheduleOn: !!toggle.checked,
       splitPct: +splitS.input.value,
       nightShiftMin: +nightS.input.value,
       dayShiftMin: +dayS.input.value,
       nightStartMin: hh * 60 + mm
     };
+  }
+  function previewSettings() {
+    const saved = shiftStore.snapshot().state || {};
+    const inputs = currentInputs();
+    return { ...saved, ...inputs,
+      shiftMin: inputs.dayShiftMin === saved.dayShiftMin ? saved.shiftMin : inputs.dayShiftMin };
   }
 
   /* ---- live preview ---- */
@@ -80,7 +91,7 @@ export async function renderSchedule(view, param, signal) {
   const planDetails = h('section', { class: 'sched-plan', 'aria-label': 'Next 24 hours' }, [planSummary, planList]);
   const scheduleSaveStatus = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
   let scheduleSaving = false;
-  toggle.addEventListener('change', updateScheduleStatus);
+  toggle.addEventListener('change', () => { updatePreview(); renderQR(); });
   function updateScheduleStatus() {
     const saved = shiftStore.snapshot().state;
     const dirty = !saved || (toggle.checked && saved.manualOn) || toggle.checked !== !!saved.scheduleOn ||
@@ -92,12 +103,13 @@ export async function renderSchedule(view, param, signal) {
   }
   function renderPlan() {
     const now = Date.now();
-    const sched = computeSchedule(currentInputs());
+    const settings = previewSettings();
     const horizon = now + 24 * 60 * 60 * 1000;
     const rows = [];
-    const cur = currentSegment(sched, now);
+    const points = plannedHandovers(settings, { count: 120, now });
+    const cur = settings.scheduleOn ? currentSegment(computeSchedule(settings), now)
+      : { rower: points[0].onNext === 'Rower 1' ? 'Rower 2' : 'Rower 1', part: 'fixed', endsAt: points[0].at };
     if (cur) rows.push({ start: now, end: cur.endsAt, rower: cur.rower, part: cur.part, now: true });
-    const points = nextHandovers(sched, { count: 120, now });
     for (let k = 0; k < points.length - 1; k++) {
       if (points[k].at >= horizon) break;
       rows.push({ start: points[k].at, end: points[k + 1].at, rower: points[k].onNext, part: points[k].part });
@@ -107,12 +119,21 @@ export async function renderSchedule(view, param, signal) {
       const dur = Math.max(1, Math.round((r.end - r.start) / 60000));
       return h('div', { class: 'plan-row' + (r.now ? ' now' : '') }, [
         h('span', { class: 'plan-time' }, clockOf(r.start) + '–' + clockOf(r.end)),
-        h('span', { class: 'plan-rower' }, (r.part === 'night' ? '🌙 ' : '☀️ ') + nameOf(r.rower)),
-        h('span', { class: 'plan-dur' }, (r.now ? 'now · ' : '') + dur + ' min')
+        h('span', { class: 'plan-rower' }, (r.part === 'fixed' ? '' : r.part === 'night' ? '🌙 ' : '☀️ ') + nameOf(r.rower)),
+        h('span', { class: 'plan-dur' }, (r.now ? 'now · ' : '') + formatHours(dur))
       ]);
     }));
   }
   function updatePreview() {
+    const dayNight = !!toggle.checked;
+    modeTitle.textContent = dayNight ? 'Day/night' : 'Fixed duration 24/7';
+    modeHint.textContent = dayNight
+      ? 'On: add one night shift each from the chosen night start. Day duration is a target: the balanced 24-hour plan calculates the actual lengths shown below.'
+      : 'Off: use the day / 24-hour duration for every shift, all day and night. Press ▶ on Home to start and ⇄ at handover. The plan assumes on-time swaps (or resume now if paused).';
+    nightFields.hidden = !dayNight;
+    nightS.input.disabled = splitS.input.disabled = nightStartInput.disabled = !dayNight;
+    nightBtn.hidden = !dayNight;
+    totalsEl.hidden = detailEl.hidden = !dayNight;
     const sched = computeSchedule(currentInputs());
     const r1 = formatHours(sched.perRowerMin['Rower 1']);
     const r2 = formatHours(sched.perRowerMin['Rower 2']);
@@ -120,14 +141,15 @@ export async function renderSchedule(view, param, signal) {
     totalsEl.replaceChildren(
       h('strong', {}, r1Name + ' ' + r1), h('span', {}, ' · '),
       h('strong', {}, r2Name + ' ' + r2), h('span', {}, ' ' + (even ? '✓ even' : '· chosen split')));
-    actualEl.textContent = 'Actual day stint ≈ ' + Math.round(sched.dayShiftActualMin) +
-      ' min · ' + (sched.dayPairs * 2) + ' day stints.';
+    actualEl.textContent = dayNight ? 'Actual day stint ≈ ' + formatHours(sched.dayShiftActualMin) +
+      ' · ' + (sched.dayPairs * 2) + ' day stints.'
+      : 'Every shift: ' + formatHours(+dayS.input.value) + ' · night duration is not used.';
     const dayStints = sched.dayPairs * 2;
     detailEl.textContent =
       'Night: one stint each — ' + r1Name + ' ' + formatHours(sched.nightShiftActual['Rower 1']) +
       ' / ' + r2Name + ' ' + formatHours(sched.nightShiftActual['Rower 2']) + '. ' +
-      'Day: ' + dayStints + ' stints — ' + r1Name + ' ' + mins(sched.dayShiftActual['Rower 1']) +
-      ' / ' + r2Name + ' ' + mins(sched.dayShiftActual['Rower 2']) + '. ' +
+      'Day: ' + dayStints + ' stints — ' + r1Name + ' ' + formatHours(sched.dayShiftActual['Rower 1']) +
+      ' / ' + r2Name + ' ' + formatHours(sched.dayShiftActual['Rower 2']) + '. ' +
       'Night starts ' + timeLabel(sched.nightStartMin) + '.';
     renderPlan();
     updateScheduleStatus();
@@ -186,7 +208,7 @@ export async function renderSchedule(view, param, signal) {
     nightS.input.value = String(parsed.nightShiftMin); nightS.input.dispatchEvent(new Event('input'));
     dayS.input.value = String(parsed.dayShiftMin); dayS.input.dispatchEvent(new Event('input'));
     nightStartInput.value = timeLabel(parsed.nightStartMin);
-    toggle.checked = true;
+    toggle.checked = parsed.scheduleOn;
     await save('Schedule received from partner and saved.');
   }
 
@@ -196,12 +218,7 @@ export async function renderSchedule(view, param, signal) {
     scheduleSaving = true;
     updateScheduleStatus();
     try {
-      // Snap the Day-stint slider to the stint length the maths actually uses (dispatch
-      // 'input' so the label + preview + QR refresh), then persist that value.
-      const snap = Math.max(20, Math.min(180,
-        Math.round(computeSchedule(currentInputs()).dayShiftActualMin / 5) * 5));
-      if (snap !== +dayS.input.value) { dayS.input.value = String(snap); dayS.input.dispatchEvent(new Event('input')); }
-      const partial = { ...currentInputs(), scheduleOn: toggle.checked };
+      const partial = currentInputs();
       // Hand the dial back to the live schedule so the recalculated stint shows at once.
       if (toggle.checked) partial.manualOn = false;
       await shiftStore.setSchedule(partial);
@@ -239,7 +256,7 @@ export async function renderSchedule(view, param, signal) {
   setRower(myRower);
 
   async function addWakeups(horizon, label) {
-    const ics = buildRowerWakeupsICS(currentInputs(), { rower: myRower, horizon, leadMin: 10, names: icsNames });
+    const ics = buildRowerWakeupsICS(previewSettings(), { rower: myRower, horizon, leadMin: 10, names: icsNames });
     const n = (ics.match(/BEGIN:VEVENT/g) || []).length;
     if (!n) { toast('No ' + label + ' wake-ups for ' + nameOf(myRower) + ' in range.'); return; }
     const slug = myRower.toLowerCase().replace(/[^a-z0-9]+/g, '');
@@ -251,13 +268,13 @@ export async function renderSchedule(view, param, signal) {
   const next24Btn = h('button', { class: 'btn small secondary', onclick: () => addWakeups('24h', 'next 24 h') }, '📅 My next 24 h');
 
   const alarmsBtn = h('button', { class: 'btn small secondary', onclick: async () => {
-    const ics = buildScheduleICS(currentInputs(), { count: 16, leadMin: 10, names: icsNames });
+    const ics = buildScheduleICS(previewSettings(), { count: 16, leadMin: 10, names: icsNames });
     const shared = await openCalendarFile('grow-ocean-schedule-alarms.ics', ics);
     if (shared) toast('Opening Calendar — tap “Add All” to set the alarms.');
   } }, '⏰ All handovers (both rowers)');
 
   const removeBtn = h('button', { class: 'btn small secondary', onclick: async () => {
-    const ics = buildCancelICS(currentInputs(), { names: icsNames });
+    const ics = buildCancelICS(previewSettings(), { names: icsNames });
     const shared = await openCalendarFile('grow-ocean-remove-alarms.ics', ics);
     if (shared) toast('Opening Calendar — confirm to remove the old gROW alarms.');
   } }, '🗑 Remove gROW alarms');
@@ -267,16 +284,13 @@ export async function renderSchedule(view, param, signal) {
 
   view.append(
     h('section', { class: 'card' }, [
-      h('h3', {}, '🗓️ Day / night schedule'),
-      h('p', {}, 'Set the stint lengths together, then sync the plan to the other phone by QR. ' +
-        'Fair shares are automatic: each rower always rows her balance share of every 24 hours.'),
+      h('h3', {}, '🗓️ Shift pattern'),
+      modeTitle,
       h('label', { class: 'switch-row' }, [
         h('span', { class: 'switch' }, [toggle, h('span', { class: 'slider' })]),
-        h('span', {}, 'Use this schedule to drive the shift timer & alarms')
+        h('span', {}, 'Day/night: use a different night duration')
       ]),
-      actualEl,
-      nightS.row, dayS.row, splitS.row,
-      h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput]),
+      modeHint, dayS.row, nightFields, actualEl,
       totalsEl, detailEl,
       h('div', { class: 'btnrow' }, [saveBtn]),
       scheduleSaveStatus,
@@ -284,7 +298,7 @@ export async function renderSchedule(view, param, signal) {
     ]),
     h('section', { class: 'card' }, [
       h('h3', {}, '🔗 Sync to the other phone'),
-      h('p', { class: 'hint' }, 'Show this code on one phone and scan it on the other. Works fully offline — no wifi or signal needed.'),
+      h('p', { class: 'hint' }, 'Update both phones before syncing. Shares the selected mode and durations, fully offline. In Fixed duration 24/7, agree when to press Start and Swap together; the QR does not copy a running stopwatch.'),
       qrBox,
       h('div', { class: 'btnrow' }, [scanBtn, shareBtn]),
       scanPanel

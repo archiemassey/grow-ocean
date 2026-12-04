@@ -18,6 +18,11 @@ const NATIVE_WINDOW_H = 24;
 const MAX_PER = 4;
 let timer = null;
 let nativeQueue = Promise.resolve();
+const builtInIds = new Set(CONTENT.scheduled.map(r => r.id));
+
+export function isPersonalReminder(reminder) {
+  return !builtInIds.has(reminder.id);
+}
 
 export async function listScheduled() {
   const saved = await db.all('reminderState');
@@ -26,7 +31,7 @@ export async function listScheduled() {
     if (state.deleted) definitions.delete(state.id);
     else if (state.reminder) definitions.set(state.id, state.reminder);
   }
-  return [...definitions.values()];
+  return [...definitions.values()].sort((a, b) => Number(isPersonalReminder(b)) - Number(isPersonalReminder(a)));
 }
 
 export async function findScheduled(id) {

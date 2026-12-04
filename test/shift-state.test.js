@@ -156,6 +156,70 @@ test('a quick control in schedule mode seeds the manual stopwatch from the curre
   assert.equal(shiftDisplay(state, now).rower, state.activeRower, 'the dial now follows the manual rower');
 });
 
+test('disabling a schedule restores two-hour shifts instead of reusing its calculated 108-minute stints', async () => {
+  for (const takeover of ['none', 'swap', 'pause']) {
+    const db = storage();
+    let clock = new Date(2026, 0, 9, 12).getTime();
+    const store = createShiftStore(db, { now: () => clock });
+    await store.refresh();
+    await store.setSchedule({ scheduleOn: true, dayShiftMin: 120 });
+    if (takeover !== 'none') {
+      await store.change(takeover);
+      assert.equal(store.snapshot().state.shiftMin, 108, 'reproduce the calculated schedule length');
+    }
+    await store.setSchedule({ scheduleOn: false });
+    assert.equal(store.snapshot().state.shiftMin, 120);
+    assert.equal(store.snapshot().state.manualOn, false);
+    const reopened = createShiftStore(db, { now: () => clock });
+    await reopened.refresh();
+    for (let shift = 0; shift < 4; shift++) {
+      clock += 1000;
+      await reopened.change('swap');
+      assert.equal(shiftDisplay(reopened.snapshot().state, clock).time, '120:00');
+    }
+  }
+});
+
+test('refresh repairs a persisted schedule takeover and manual nudges do not change the fixed baseline', async () => {
+  const db = storage();
+  await db.updateSettings(SHIFT_DEFAULTS, saved => ({
+    ...saved, manualTimerDefaultsVersion: 1, scheduleOn: false,
+    manualOn: true, shiftMin: 108, shiftStart: 1000, shiftLastStart: 1000
+  }));
+  const store = createShiftStore(db, { now: () => 2000 });
+  await store.refresh();
+  assert.equal(store.snapshot().state.shiftMin, 120);
+  assert.equal(store.snapshot().state.manualOn, false);
+  assert.equal(store.snapshot().state.shiftStart, 1000, 'repair must not restart the current shift');
+  await store.change('longer');
+  await store.refresh();
+  assert.equal(store.snapshot().state.shiftMin, 125, 'explicit manual duration edits still work');
+  await store.change('swap');
+  assert.equal(shiftDisplay(store.snapshot().state, 2000).time, '120:00');
+});
+
+test('fresh defaults are fixed two-hour shifts with a disabled three-hour night; chosen duration applies day and night', async () => {
+  const db = storage();
+  let clock = new Date(2026, 0, 9, 12).getTime();
+  const store = createShiftStore(db, { now: () => clock });
+  await store.refresh();
+  assert.equal(store.snapshot().state.scheduleOn, false);
+  assert.equal(store.snapshot().state.dayShiftMin, 120);
+  assert.equal(store.snapshot().state.nightShiftMin, 180);
+  await store.setSchedule({ scheduleOn: false, dayShiftMin: 95 });
+  await store.change('start');
+  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '95:00');
+  await store.change('longer');
+  assert.equal(store.snapshot().state.shiftMin, 100, 'quick adjustments affect only the current shift');
+  clock = new Date(2026, 0, 9, 23).getTime();
+  await store.change('swap');
+  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '95:00', 'night does not change fixed duration');
+  const reopened = createShiftStore(db, { now: () => clock + 1 });
+  await reopened.refresh();
+  await reopened.change('swap');
+  assert.equal(reopened.snapshot().state.shiftMin, 95);
+});
+
 test('±5 in schedule mode is a one-off nudge to the current handover only — not a mode switch', async () => {
   const db = storage();
   const now = Date.UTC(2026, 0, 9, 12, 0, 0);
@@ -292,7 +356,7 @@ test('foreground clock has one interval, stops while hidden and refreshes on res
   const document = Object.assign(new EventTarget(), { hidden: false });
   const window = new EventTarget();
   const store = vm.runInNewContext(source + '\ninitShiftClock(); shiftStore;', {
-    db: { async getSettings() { reads++; return { ...SHIFT_DEFAULTS, manualTimerDefaultsVersion: 1 }; } },
+    db: { async getSettings() { reads++; return { ...SHIFT_DEFAULTS, manualTimerDefaultsVersion: 2 }; } },
     document, window,
     BroadcastChannel: class { constructor() { channel = this; } },
     setInterval(fn) { intervals.add(fn); return fn; },

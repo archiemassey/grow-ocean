@@ -67,6 +67,24 @@ test('buildWakeupICS honours a custom lead time', () => {
   assert.ok(ics.includes('Handover in 15 minutes'));
 });
 
+test('alarms follow the selected fixed duration or balanced day/night mode', () => {
+  const now = new Date(2026, 0, 9, 22).getTime();
+  const fixed = { ...SCHED, scheduleOn: false, dayShiftMin: 95, shiftMin: 95, shiftStart: now, activeRower: 'Rower 1' };
+  const all = buildScheduleICS(fixed, { count: 4, now });
+  for (let i = 1; i <= 4; i++) assert.ok(all.includes('DTSTART:' + icsStamp(now + i * 95 * 60000)));
+  assert.ok(all.includes('(24/7)'));
+  assert.ok(!all.includes('(night)'));
+  const mine = buildRowerWakeupsICS(fixed, { rower: 'Rower 2', horizon: 'next', now });
+  assert.ok(mine.includes('DTSTART:' + icsStamp(now + 95 * 60000)));
+  assert.equal((buildRowerWakeupsICS(fixed, { horizon: 'night', now }).match(/BEGIN:VEVENT/g) || []).length, 0);
+  assert.equal(buildWakeupICS(SCHED, { now }), buildScheduleICS(SCHED, { count: 8, now }));
+  const nudged = { ...fixed, shiftMin: 100 };
+  const wakeups = buildWakeupICS(nudged, { count: 4, now });
+  const cancel = buildCancelICS(nudged, { days: 1, now });
+  for (const uid of wakeups.match(/UID:[^\r\n]+/g)) assert.ok(cancel.includes(uid), 'cancel covers the one-off nudge and later fixed shifts');
+  assert.ok(!buildWakeupICS(null, { now }).includes('BEGIN:VEVENT'), 'missing timer does not invent alarms');
+});
+
 test('buildRowerWakeupsICS next returns a single alarm for the chosen rower only', () => {
   const now = Date.UTC(2026, 0, 9, 12, 0, 0);
   const ics = buildRowerWakeupsICS(SCHED, { rower: 'Rower 2', horizon: 'next', now });
