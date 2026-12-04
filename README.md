@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v33** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v34** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v33** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v34** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -79,7 +79,7 @@ Entertainment. Log forms, recordings, settings and entertainment no-repeat histo
 | # | Function | What it does | Source "Type" |
 |---|----------|--------------|---------------|
 | 1 | **Quick Wiki** | Full-text search, unchanged offline Atlantic 2025 v1.0 rules PDF and 11 read-only, page-referenced extracts. Action-focused instructions; voice settings and source links in a disclosure. Crew notes remain editable, exportable and importable without changing official rules. | Document |
-| 2 | **Scheduled reminders** | Recurring prompts (sun cream, hydration, meds, battery/bilge/solar checks, stretching). Toggle on/off, snooze, mark done. | Scheduled notification |
+| 2 | **Scheduled reminders** | Built-in and personal prompts. Add, edit, delete, toggle on/off, snooze or mark done. | Scheduled notification |
 | 3 | **Event reminders** | Triggered safety prompts (CLIP ON, shift-change 10-min warning, run water-maker, grab-bag check). | Triggered notification |
 | 4 | **Checklists** | Grab-bag, pre-shift safety, medical inventory, weekly maintenance, daily nutrition. Ticks saved on device with progress bars. | Checklist / Log |
 | 5 | **Log (+ voice notes)** | Shift/sleep log, watch handover, medical log, and a **voice journal** for messages home. Records audio with the phone mic — works offline. | Log / Voice journaling |
@@ -704,6 +704,29 @@ non-fatal cross-reference warnings in pypdf; all 11 pages extract successfully a
 bytes are retained. Re-review page text and test the build after extraction.
 
 ---
+
+## Personal reminders
+
+Open **Boat > Reminders > Scheduled**, then **Add reminder**. Enter a title, optional
+details and category, and choose **Repeat every** (hours; `0.5` means 30 minutes) or
+**Daily at** (the phone's local time). Intervals can range from 1 minute to 8,760 hours.
+Save with **Reminder on** checked to start the countdown.
+
+Use **Edit** on any built-in or personal reminder to change it, or **Delete** and confirm
+to remove it. Deletion cannot be undone. Changes are saved offline on this device only,
+survive app updates/restarts, and do not change another crew member's reminders.
+The Home screen includes personal reminders in **Next reminders**. Editing only the
+title, details or category keeps the existing deadline; changing the schedule starts
+a new countdown. **Done** resets an enabled reminder's countdown; **+15m** snoozes it.
+Event-based safety prompts are unchanged.
+
+The web/home-screen app still needs to be open and active to show reminders reliably.
+The native build updates its phone notifications after changes and preserves upcoming
+deadlines on resume. It queues up to four occurrences per reminder, sharing a total
+budget of 60; with many active reminders, fewer occurrences are queued for each.
+Reopen regularly to refill the queue. At most 60 reminders can be active in the native
+build. Notifications need permission and remain subject to phone settings; these are
+not iPhone Clock alarms and cannot sound while the phone is powered off.
 
 ## Known limitations (prototype) & upgrade path
 

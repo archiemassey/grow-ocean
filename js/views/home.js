@@ -3,8 +3,7 @@
    first-class, Emergency + reminders always visible. */
 import { h, go, toast, openCalendarFile } from '../app.js';
 import { db } from '../db.js';
-import { CONTENT } from '../data/content.js';
-import { getReminderState } from '../reminders.js';
+import { getReminderState, listScheduled } from '../reminders.js';
 import { APP_RELEASE, checkForUpdates } from '../updates.js';
 import { getShiftPerspective } from '../shift-perspective.js';
 import { shiftStore, shiftDisplay, rowerName } from '../shift-state.js';
@@ -513,11 +512,12 @@ export async function renderHome(view, param, signal) {
     h('button', { class: 'btn small secondary', onclick: () => go('#/reminders') }, 'Manage reminders')
   ]));
   try {
-    const states = await Promise.all(CONTENT.scheduled.map(r => getReminderState(r.id)));
+    const reminders = await listScheduled();
+    const states = await Promise.all(reminders.map(r => getReminderState(r.id)));
     if (signal?.aborted) return;
-    const upcoming = states.filter(s => s.on && s.nextDue).sort((a, b) => a.nextDue - b.nextDue).slice(0, 3);
+    const upcoming = states.filter(s => s?.on && s.nextDue).sort((a, b) => a.nextDue - b.nextDue).slice(0, 3);
     remBody.replaceChildren(...(upcoming.length ? upcoming.map(s => {
-      const reminder = CONTENT.scheduled.find(r => r.id === s.id);
+      const reminder = reminders.find(r => r.id === s.id);
       const mins = Math.round((s.nextDue - Date.now()) / 60000);
       return h('div', { class: 'metric' }, [h('span', {}, reminder.title),
         h('span', { class: 'v' }, mins <= 0 ? 'due now' : mins < 60 ? mins + 'm' : Math.round(mins / 60) + 'h')]);
