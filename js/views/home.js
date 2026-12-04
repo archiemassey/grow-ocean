@@ -72,6 +72,8 @@ export async function renderHome(view, param, signal) {
 
   // ---- Hero (gradient + conic dial + D-pad + wave) ----
   const kick = h('div', { class: 'hero-kick' }, 'Loading shift…');
+  const scheduleIndicator = h('span', { class: 'hero-schedule', hidden: true, role: 'img',
+    'aria-label': 'Schedule enabled', title: 'Schedule enabled' }, '▦');
   const ringTime = h('b', {}, '--:--');
   const ringSub = h('span', {}, 'to handover');
   const ring = h('div', { class: 'hero-ring', role: 'img', 'aria-label': 'Shift progress' },
@@ -91,7 +93,7 @@ export async function renderHome(view, param, signal) {
   waveWrap.innerHTML = '<svg class="hero-wave" viewBox="0 0 320 26" preserveAspectRatio="none">' +
     '<path d="M0 14 Q 54 0 107 14 T 214 14 T 322 14 V26 H0 Z"/></svg>';
   const hero = h('section', { class: 'hero', 'aria-label': 'Shift timer' },
-    [cog, kick, heroMain, handoverLine, waveWrap]);
+    [cog, scheduleIndicator, kick, heroMain, handoverLine, waveWrap]);
 
   const storageError = h('p', { class: 'callout crit', role: 'status', hidden: true });
   const retry = h('button', { class: 'btn small secondary', hidden: true, onclick: () =>
@@ -211,11 +213,25 @@ export async function renderHome(view, param, signal) {
   }
   const totalsEl = h('div', { class: 'sched-totals', 'aria-live': 'polite' });
   const actualEl = h('p', { class: 'sched-actual hint', 'aria-live': 'polite' });
-  // Collapsible preview of the actual stints for the next 24 hours, clocked off the
-  // current slider values and the phone clock, refreshed on every change / Save.
+  // Preview updates immediately; only Save applies it to the timer.
   const planList = h('div', { class: 'sched-plan-list' });
-  const planSummary = h('summary', {}, 'Next 24 hours');
-  const planDetails = h('details', { class: 'sched-plan' }, [planSummary, planList]);
+  const planSummary = h('h3', {}, 'Next 24 hours');
+  const planDetails = h('section', { class: 'sched-plan', 'aria-label': 'Next 24 hours' }, [planSummary, planList]);
+  const scheduleSaveStatus = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+  let scheduleSaving = false;
+  schedToggle.addEventListener?.('change', () => updatePreview());
+  function scheduleDirty() {
+    const saved = shiftStore.snapshot().state;
+    return !saved || (schedToggle.checked && saved.manualOn) || schedToggle.checked !== !!saved.scheduleOn ||
+      Object.entries(currentInputs()).some(([key, value]) => value !== saved[key]);
+  }
+  function updateScheduleStatus() {
+    const dirty = scheduleDirty();
+    saveBtn.disabled = scheduleSaving || !dirty;
+    scheduleSaveStatus.textContent = scheduleSaving ? 'Saving schedule…' : dirty
+      ? 'Preview only — press Save & Apply to apply these changes.'
+      : 'Schedule settings saved on this phone.';
+  }
   const planName = r => {
     const typed = (r === 'Rower 2' ? r2NameInput?.value : r1NameInput?.value || '').trim();
     return typed || (r === 'Rower 2' ? 'Rower 2' : 'Rower 1');
@@ -251,8 +267,9 @@ export async function renderHome(view, param, signal) {
       h('strong', {}, 'Rower 1 ' + r1), h('span', {}, ' · '),
       h('strong', {}, 'Rower 2 ' + r2), h('span', {}, ' ' + (even ? '✓ even' : '· chosen split')));
     actualEl.textContent = 'Actual day stint ≈ ' + Math.round(sched.dayShiftActualMin) +
-      ' min · ' + (sched.dayPairs * 2) + ' day stints · Save snaps the slider to this.';
+      ' min · ' + (sched.dayPairs * 2) + ' day stints.';
     renderPlan();
+    updateScheduleStatus();
   }
   function syncSchedule(state) {
     const f = schedFields(state);
@@ -266,6 +283,9 @@ export async function renderHome(view, param, signal) {
     updatePreview();
   }
   const saveBtn = h('button', { class: 'btn', onclick: async () => {
+    if (scheduleSaving) return;
+    scheduleSaving = true;
+    updateScheduleStatus();
     try {
       // Snap the Day-stint slider to the stint length the maths actually uses, so the
       // target you see matches reality, then persist that.
@@ -279,8 +299,16 @@ export async function renderHome(view, param, signal) {
       await shiftStore.setSchedule(partial);
       updatePreview();
       toast(schedToggle.checked ? 'Schedule saved — now driving the timer' : 'Schedule saved');
-    } catch { toast('Could not save the schedule — storage unavailable.'); }
-  } }, '✓ Save & re-calc');
+    } catch {
+      scheduleSaving = false;
+      saveBtn.disabled = false;
+      scheduleSaveStatus.textContent = 'Could not save the schedule. Changes have not been applied — try Save & Apply again.';
+      toast('Could not save the schedule — storage unavailable.');
+      return;
+    }
+    scheduleSaving = false;
+    updateScheduleStatus();
+  } }, 'Save & Apply');
 
   // Rower names: optional labels shown instead of “Rower 1 / Rower 2” everywhere.
   const r1NameInput = h('input', { type: 'text', id: 'homeR1Name', maxlength: '24', placeholder: 'Rower 1', 'aria-label': 'Rower 1 name' });
@@ -353,6 +381,7 @@ export async function renderHome(view, param, signal) {
     h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput]),
     totalsEl,
     h('div', { class: 'btnrow' }, [saveBtn]),
+    scheduleSaveStatus,
     planDetails,
     h('p', { class: 'sheet-lbl' }, 'Sync & alarms'),
     h('a', { href: '#/schedule', class: 'sheet-link', onclick: closeSheet },
@@ -418,6 +447,10 @@ export async function renderHome(view, param, signal) {
   const unsubscribe = shiftStore.subscribe(snapshot => {
     if (signal?.aborted) return;
     const { state, error } = snapshot;
+    scheduleIndicator.hidden = !state?.scheduleOn || !!error;
+    const scheduleLabel = state?.manualOn ? 'Schedule enabled for alarms; timer is manual' : 'Schedule enabled for timer and alarms';
+    scheduleIndicator.setAttribute?.('aria-label', scheduleLabel);
+    scheduleIndicator.setAttribute?.('title', scheduleLabel);
     const display = shiftDisplay(state);
     ring.dataset.status = error ? 'unavailable' : display.status;
     ring.style.setProperty?.('--frac', error ? '0' : String(display.frac || 0));

@@ -247,6 +247,43 @@ test('a saved unscheduled duration survives the two-hour default and starts at i
   assert.equal(shiftDisplay(store.snapshot().state, 1000).time, '75:00');
 });
 
+test('legacy idle 90-minute default migrates once to 120 and remains saved after reopening', async () => {
+  const db = storage();
+  await db.updateSettings(SHIFT_DEFAULTS, saved => ({ ...saved, shiftMin: 90 }));
+  const store = createShiftStore(db);
+  await store.refresh();
+  assert.equal(shiftDisplay(store.snapshot().state).time, '120:00');
+  const reopened = createShiftStore(db);
+  await reopened.refresh();
+  assert.equal(reopened.snapshot().state.shiftMin, 120);
+  for (let i = 0; i < 6; i++) await reopened.change('shorter');
+  await reopened.refresh();
+  assert.equal(reopened.snapshot().state.shiftMin, 90, 'an intentional later 90-minute choice must not migrate again');
+});
+
+test('legacy timer migration preserves running, paused and scheduled 90-minute timers', async () => {
+  for (const fields of [
+    { shiftStart: 1000 }, { pausedLeft: 20 * 60000 }, { scheduleOn: true }
+  ]) {
+    const db = storage();
+    await db.updateSettings(SHIFT_DEFAULTS, saved => ({ ...saved, shiftMin: 90, ...fields }));
+    const store = createShiftStore(db);
+    await store.refresh();
+    assert.equal(store.snapshot().state.shiftMin, 90);
+    for (const [key, value] of Object.entries(fields)) assert.equal(store.snapshot().state[key], value);
+  }
+});
+
+test('legacy default migration exposes failed persistence instead of displaying an unsaved 120-minute timer', async () => {
+  const db = storage();
+  await db.updateSettings(SHIFT_DEFAULTS, saved => ({ ...saved, shiftMin: 90 }));
+  db.updateSettings = async () => { throw new Error('Migration write failed'); };
+  const store = createShiftStore(db);
+  await assert.rejects(store.refresh(), /Migration write failed/);
+  assert.equal(store.snapshot().state, null);
+  assert.ok(store.snapshot().error);
+});
+
 test('foreground clock has one interval, stops while hidden and refreshes on resume and cross-tab messages', async () => {
   const source = (await readFile(new URL('../js/shift-state.js', import.meta.url), 'utf8'))
     .replace(/^import .*;\r?\n/gm, '').replaceAll('export ', '');
@@ -255,7 +292,7 @@ test('foreground clock has one interval, stops while hidden and refreshes on res
   const document = Object.assign(new EventTarget(), { hidden: false });
   const window = new EventTarget();
   const store = vm.runInNewContext(source + '\ninitShiftClock(); shiftStore;', {
-    db: { async getSettings() { reads++; return { ...SHIFT_DEFAULTS }; } },
+    db: { async getSettings() { reads++; return { ...SHIFT_DEFAULTS, manualTimerDefaultsVersion: 1 }; } },
     document, window,
     BroadcastChannel: class { constructor() { channel = this; } },
     setInterval(fn) { intervals.add(fn); return fn; },

@@ -118,6 +118,8 @@ function homeHarness(db) {
     h(tag, attrs = {}, children = []) {
       const node = {
         tag, style: {}, dataset: {}, ...attrs,
+        addEventListener(name, callback) { this['on' + name] = callback; },
+        setAttribute(name, value) { this[name] = value; },
         replaceChildren(...children) { this.children = children; },
         children: Array.isArray(children) ? children : [children],
         textContent: typeof children === 'string' ? children : ''
@@ -141,6 +143,49 @@ function homeHarness(db) {
     nodes: () => nodes
   };
 }
+
+test('Home shows saved schedule status, keeps the full 24-hour plan visible and applies previews only on Save', async () => {
+  const db = storage(), home = homeHarness(db);
+  await home.render();
+  const indicator = home.nodes().find(node => node.class === 'hero-schedule');
+  const plan = home.nodes().find(node => node['aria-label'] === 'Next 24 hours');
+  assert.equal(plan.tag, 'section');
+  assert.ok(plan.children[1].children.length > 0);
+  assert.equal(indicator.hidden, true);
+  const toggle = home.nodes().find(node => node.id === 'homeSchedOn');
+  const save = home.button('Save & Apply');
+  assert.equal(save.disabled, true);
+  toggle.checked = true;
+  toggle.onchange();
+  assert.equal(save.disabled, false);
+  assert.equal(indicator.hidden, true, 'unsaved preview must not claim schedule is enabled');
+  assert.notEqual(await db.getSetting('scheduleOn'), true);
+  await save.onclick();
+  assert.equal(await db.getSetting('scheduleOn'), true);
+  assert.equal(indicator.hidden, false);
+  assert.equal(indicator['aria-label'], 'Schedule enabled for timer and alarms');
+  assert.equal(save.disabled, true);
+  await home.button('⏸').onclick();
+  assert.equal(indicator['aria-label'], 'Schedule enabled for alarms; timer is manual');
+  toggle.checked = false;
+  toggle.onchange();
+  await save.onclick();
+  assert.equal(indicator.hidden, true);
+  assert.equal(await db.getSetting('scheduleOn'), false);
+});
+
+test('Home keeps a failed schedule preview unsaved and offers a retry', async () => {
+  const db = storage(), home = homeHarness(db);
+  await home.render();
+  const toggle = home.nodes().find(node => node.id === 'homeSchedOn');
+  toggle.checked = true;
+  toggle.onchange();
+  db.updateSettings = async () => { throw new Error('Disk unavailable'); };
+  await home.button('Save & Apply').onclick();
+  assert.equal(home.nodes().find(node => node.class === 'hero-schedule').hidden, true);
+  assert.equal(home.button('Save & Apply').disabled, false);
+  assert.ok(home.nodes().some(node => node.textContent.includes('Changes have not been applied')));
+});
 
 test('Home starts and swaps update This shift; duration edits, clock changes and navigation do not', async () => {
   const db = storage(), home = homeHarness(db);

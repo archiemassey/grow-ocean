@@ -3,6 +3,7 @@ import { normaliseSchedule, computeSchedule, currentSegment } from './shift-sche
 
 export const SHIFT_DEFAULTS = Object.freeze({
   shiftMin: 120, shiftStart: null, activeRower: 'Rower 1', shiftLastStart: 0,
+  manualTimerDefaultsVersion: 0,
   // Day/night schedule (deterministic from these settings + the phone clock, so two
   // phones with the same settings stay in sync without sharing a start time).
   scheduleOn: false, splitPct: 50, nightShiftMin: 180, dayShiftMin: 90, nightStartMin: 1200,
@@ -136,7 +137,20 @@ export function createShiftStore(storage, { now = Date.now, broadcast = () => {}
     snapshot,
     subscribe(listener) { listeners.add(listener); listener(snapshot()); return () => listeners.delete(listener); },
     tick: emit,
-    refresh() { return enqueue(() => storage.getSettings(SHIFT_DEFAULTS)); },
+    refresh() {
+      return enqueue(async () => {
+        const saved = validate(await storage.getSettings(SHIFT_DEFAULTS));
+        if (saved.manualTimerDefaultsVersion >= 1) return saved;
+        return storage.updateSettings(SHIFT_DEFAULTS, current => {
+          const latest = validate(current);
+          if (latest.manualTimerDefaultsVersion >= 1) return latest;
+          // Old installations persisted 90 even without choosing a duration.
+          const migrate = latest.shiftMin === 90 && !latest.scheduleOn &&
+            latest.shiftStart === null && latest.pausedLeft === 0;
+          return { ...latest, shiftMin: migrate ? 120 : latest.shiftMin, manualTimerDefaultsVersion: 1 };
+        });
+      });
+    },
     async change(action) {
       const result = await enqueue(() => storage.updateSettings(SHIFT_DEFAULTS, saved => {
         const base = validate(saved);

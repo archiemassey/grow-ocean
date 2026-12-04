@@ -74,11 +74,22 @@ export async function renderSchedule(view, param, signal) {
   const totalsEl = h('div', { class: 'sched-totals', 'aria-live': 'polite' });
   const detailEl = h('p', { class: 'hint' });
   const actualEl = h('p', { class: 'sched-actual hint', 'aria-live': 'polite' });
-  // Collapsible preview of the actual stints for the next 24 hours, clocked off the
-  // current slider values (and the phone clock), refreshed on every change / Save.
+  // Preview updates immediately; only Save applies it to the timer.
   const planList = h('div', { class: 'sched-plan-list' });
-  const planSummary = h('summary', {}, 'Next 24 hours');
-  const planDetails = h('details', { class: 'sched-plan' }, [planSummary, planList]);
+  const planSummary = h('h3', {}, 'Next 24 hours');
+  const planDetails = h('section', { class: 'sched-plan', 'aria-label': 'Next 24 hours' }, [planSummary, planList]);
+  const scheduleSaveStatus = h('p', { class: 'hint', role: 'status', 'aria-live': 'polite' });
+  let scheduleSaving = false;
+  toggle.addEventListener('change', updateScheduleStatus);
+  function updateScheduleStatus() {
+    const saved = shiftStore.snapshot().state;
+    const dirty = !saved || (toggle.checked && saved.manualOn) || toggle.checked !== !!saved.scheduleOn ||
+      Object.entries(currentInputs()).some(([key, value]) => value !== saved[key]);
+    saveBtn.disabled = scheduleSaving || !dirty;
+    scheduleSaveStatus.textContent = scheduleSaving ? 'Saving schedule…' : dirty
+      ? 'Preview only — press Save & Apply to apply these changes.'
+      : 'Schedule settings saved on this phone.';
+  }
   function renderPlan() {
     const now = Date.now();
     const sched = computeSchedule(currentInputs());
@@ -110,7 +121,7 @@ export async function renderSchedule(view, param, signal) {
       h('strong', {}, r1Name + ' ' + r1), h('span', {}, ' · '),
       h('strong', {}, r2Name + ' ' + r2), h('span', {}, ' ' + (even ? '✓ even' : '· chosen split')));
     actualEl.textContent = 'Actual day stint ≈ ' + Math.round(sched.dayShiftActualMin) +
-      ' min · ' + (sched.dayPairs * 2) + ' day stints · Save snaps the slider to this.';
+      ' min · ' + (sched.dayPairs * 2) + ' day stints.';
     const dayStints = sched.dayPairs * 2;
     detailEl.textContent =
       'Night: one stint each — ' + r1Name + ' ' + formatHours(sched.nightShiftActual['Rower 1']) +
@@ -119,6 +130,7 @@ export async function renderSchedule(view, param, signal) {
       ' / ' + r2Name + ' ' + mins(sched.dayShiftActual['Rower 2']) + '. ' +
       'Night starts ' + timeLabel(sched.nightStartMin) + '.';
     renderPlan();
+    updateScheduleStatus();
   }
 
   /* ---- QR share ---- */
@@ -180,6 +192,9 @@ export async function renderSchedule(view, param, signal) {
 
   /* ---- persist ---- */
   async function save(message = 'Schedule saved') {
+    if (scheduleSaving) return;
+    scheduleSaving = true;
+    updateScheduleStatus();
     try {
       // Snap the Day-stint slider to the stint length the maths actually uses (dispatch
       // 'input' so the label + preview + QR refresh), then persist that value.
@@ -192,10 +207,18 @@ export async function renderSchedule(view, param, signal) {
       await shiftStore.setSchedule(partial);
       updatePreview(); renderQR();
       toast(message);
-    } catch { toast('Could not save the schedule — storage unavailable.'); }
+    } catch {
+      scheduleSaving = false;
+      saveBtn.disabled = false;
+      scheduleSaveStatus.textContent = 'Could not save the schedule. Changes have not been applied — try Save & Apply again.';
+      toast('Could not save the schedule — storage unavailable.');
+      return;
+    }
+    scheduleSaving = false;
+    updateScheduleStatus();
   }
 
-  const saveBtn = h('button', { class: 'btn', onclick: () => save('Schedule saved & re-calculated') }, '✓ Save & re-calc');
+  const saveBtn = h('button', { class: 'btn', onclick: () => save('Schedule saved') }, 'Save & Apply');
   const shareBtn = h('button', { class: 'btn small secondary', onclick: async () => {
     const shared = await shareOrDownload('grow-ocean-schedule.json',
       encodeSchedulePayload(currentInputs()), 'application/json');
@@ -256,6 +279,7 @@ export async function renderSchedule(view, param, signal) {
       h('label', { class: 'sched-field' }, [h('span', {}, 'Night starts at'), nightStartInput]),
       totalsEl, detailEl,
       h('div', { class: 'btnrow' }, [saveBtn]),
+      scheduleSaveStatus,
       planDetails
     ]),
     h('section', { class: 'card' }, [
