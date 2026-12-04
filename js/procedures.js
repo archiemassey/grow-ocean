@@ -11,6 +11,14 @@ export { PROCEDURES_DOCUMENT };
 export const PLAN = PROCEDURES_DOCUMENT.plan;
 export const FLOW_CHART = PROCEDURES_DOCUMENT.flowChart;
 
+// The flow chart already shows these tap-to-dial contacts above its guidance.
+export function flowChartGuidance(text) {
+  for (const { value } of FLOW_CHART.contacts) {
+    text = text.replaceAll(' ' + value, '');
+  }
+  return text;
+}
+
 export function allProcedures() {
   return PLAN.procedures;
 }

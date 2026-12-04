@@ -6,7 +6,8 @@ import { runInNewContext } from 'node:vm';
 import { readerActions, readerSource } from '../js/reader.js';
 import {
   PROCEDURES_DOCUMENT, PLAN, FLOW_CHART, emergencyProcedures, otherProcedures,
-  getProcedure, boatSections, shoreSections, searchProcedures, withContacts, contactInsertions, pdfPage
+  getProcedure, boatSections, shoreSections, searchProcedures, withContacts, contactInsertions, pdfPage,
+  flowChartGuidance
 } from '../js/procedures.js';
 
 const root = new URL('../', import.meta.url);
@@ -84,6 +85,47 @@ test('otherProcedures holds the shore/reference sections and never overlaps emer
   assert.equal(emergencyProcedures().length + otherProcedures().length, 19);
 });
 
+test('flow guidance removes only the top-block contact numbers, retaining names and other numbers', () => {
+  assert.equal(flowChartGuidance('Contact Duty Officer (DO) +1 470-972-3338.'),
+    'Contact Duty Officer (DO).');
+  assert.equal(flowChartGuidance('If unable to contact DO call NMOC +44 1329 244681'),
+    'If unable to contact DO call NMOC');
+  assert.equal(flowChartGuidance('DO-alt +1 470-972-3389. Other help +44 1234 567890. Call every 4 hours.'),
+    'DO-alt. Other help +44 1234 567890. Call every 4 hours.');
+});
+
+test('rendered flow chart keeps contact links at the top without repeating numbers below', async () => {
+  const source = await readFile(new URL('js/views/procedures.js', root), 'utf8');
+  const nodes = [];
+  const h = (tag, attrs, children = []) => {
+    const node = { tag, ...attrs, children };
+    nodes.push(node);
+    return node;
+  };
+  const render = runInNewContext(
+    source.slice(source.indexOf('function pageLabel('), source.indexOf('/* ---------- entry ---------- */')) +
+      '\nrenderFlowChart;',
+    { h, FLOW_CHART, flowChartGuidance, contactInsertions, readerSource, go() {} }
+  );
+  const snapshot = JSON.stringify(FLOW_CHART);
+  render({ append() {} });
+  const text = node => typeof node === 'string' ? node :
+    Array.isArray(node) ? node.map(text).join(' ') : text(node.children);
+  const contacts = nodes.find(n => n.class === 'card proc-contacts');
+  for (const contact of FLOW_CHART.contacts) {
+    assert.ok(text(contacts).includes(contact.value));
+    assert.ok(nodes.some(n => n.href === 'tel:' + contact.value.replace(/[^+\d]/g, '')));
+  }
+  const below = nodes.filter(n => n.class === 'card proc-boat' || n.class === 'card');
+  for (const section of below) {
+    for (const contact of FLOW_CHART.contacts) assert.ok(!text(section).includes(contact.value));
+  }
+  assert.ok(text(below).includes('Contact Duty Officer (DO).'));
+  assert.ok(text(below).includes('If unable to contact DO call NMOC'));
+  assert.equal(nodes.filter(n => n.href?.startsWith('tel:')).length, FLOW_CHART.contacts.length);
+  assert.equal(JSON.stringify(FLOW_CHART), snapshot, 'source data must remain unchanged');
+});
+
 test('contact numbers are inlined where a step says to contact someone, without inventing or duplicating', () => {
   // NMOC number is appended right after the mention.
   assert.equal(
@@ -136,7 +178,7 @@ test('procedure and flow-chart readers share collapsed original-PDF controls whi
     const render = runInNewContext(source.slice(source.indexOf('function pageLabel'))
       .replace('export function renderProcedures', 'function renderProcedures') + '\nrenderProcedures;', {
       h, PLAN, FLOW_CHART, getProcedure, boatSections, shoreSections, pdfPage,
-      withContacts, contactInsertions, readerActions, readerSource,
+      withContacts, contactInsertions, flowChartGuidance, readerActions, readerSource,
       window: new EventTarget(), createVoiceSettings: () => ({ element: h('div', {}, 'Voice choices'), dispose() {} }),
       speak: text => spoken.push(text), stopSpeaking: () => stopped++, toast() {}, go() {}
     });

@@ -174,7 +174,7 @@ cold storage remains a referral to the full manufacturer procedure.
 The public manual explicitly restricts copying/reuse (PDF p.5). It was previously linked
 online only. On 4 December 2026, the user confirmed that they have written permission
 to redistribute the manual when asked specifically about inclusion in the public app;
-the permission document itself was not inspected. Release v36 bundles the unchanged
+the permission document itself was not inspected. Release v38 bundles the unchanged
 44-page PDF at `references/schenker-zen30-owners-manual.pdf`, with source URL, revision
 and SHA-256 in `WATERMAKER_MANUAL` in `js/data/watermaker-guide.js`. The build verifies
 its hash. All five guide pages retain their operating text and link to the same offline

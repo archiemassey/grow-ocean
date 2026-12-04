@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v36** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v38** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v36** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v38** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -103,7 +103,7 @@ Entertainment. Log forms, recordings, settings and entertainment no-repeat histo
 | # | Function | What it does | Source "Type" |
 |---|----------|--------------|---------------|
 | 1 | **Wiki** | Section shortcuts, full-text article/procedure search, PDF summaries and original offline PDFs. Action-focused instructions; voice settings and source links in a disclosure. Crew notes remain editable, exportable and importable without changing official rules. | Document |
-| 2 | **Scheduled reminders** | Recurring prompts (sun cream, hydration, meds, battery/bilge/solar checks, stretching). Toggle on/off, snooze, mark done. | Scheduled notification |
+| 2 | **Scheduled reminders** | Built-in and personal prompts. Add, edit, delete, toggle on/off, snooze or mark done. | Scheduled notification |
 | 3 | **Event reminders** | Triggered safety prompts (CLIP ON, shift-change 10-min warning, run water-maker, grab-bag check). | Triggered notification |
 | 4 | **Checklists** | Grab-bag, pre-shift safety, medical inventory, weekly maintenance, daily nutrition. Ticks saved on device with progress bars. | Checklist / Log |
 | 5 | **Log (+ voice notes)** | Shift/sleep log, watch handover, medical log, and a **voice journal** for messages home. Records audio with the phone mic — works offline. | Log / Voice journaling |
@@ -167,7 +167,7 @@ about how the guide was compiled. Equipment checks, safety warnings and online r
 The original summaries combine manufacturer manual **30Z12/24.B.2021**, Mactra's written
 race-spares guidance, the crew-supplied imperfect training-call transcript and the speaker's
 summary received on 11 November 2026. They are not a verified transcript of the videos or Mactra-approved procedures.
-Release **v36** bundles the unchanged 44-page ZEN 30 manual **30Z12/24.B.2021**
+Release **v38** bundles the unchanged 44-page ZEN 30 manual **30Z12/24.B.2021**
 alongside the offline guide. All five water maker pages offer **Open original PDF**
 and **Save PDF** in the shared disclosure; their page-reference links open the local
 manual. The Equipment list groups related guides and their PDF together, with one
@@ -294,6 +294,11 @@ Where a procedure says to contact the Duty/Safety Officer or NMOC, the **officia
 is shown inline as a tap-to-dial link** (and spoken in read-aloud) so the crew never has to
 leave the guidance to find a number. Numbers are injected at display time from
 `js/procedures.js` (`CONTACTS`) and are never stored in the verbatim step data.
+
+On the **Crisis Ops flow chart**, DO, DO-alt and NMOC numbers appear only in the
+tap-to-dial contact block at the top, not repeatedly in the guidance below.
+Contact names and instructions remain; individual procedure pages still show inline
+numbers. The official source data and PDFs are unchanged.
 
 MOB now leads with the two-person reality: one casualty, one rescuer aboard. It offers
 short orientation and distress-communications prompts, links directly to the offline Mayday
@@ -752,6 +757,29 @@ non-fatal cross-reference warnings in pypdf; all 11 pages extract successfully a
 bytes are retained. Re-review page text and test the build after extraction.
 
 ---
+
+## Personal reminders
+
+Open **Boat > Reminders > Scheduled**, then **Add reminder**. Enter a title, optional
+details and category, and choose **Repeat every** (hours; `0.5` means 30 minutes) or
+**Daily at** (the phone's local time). Intervals can range from 1 minute to 8,760 hours.
+Save with **Reminder on** checked to start the countdown.
+
+Use **Edit** on any built-in or personal reminder to change it, or **Delete** and confirm
+to remove it. Deletion cannot be undone. Changes are saved offline on this device only,
+survive app updates/restarts, and do not change another crew member's reminders.
+The Home screen includes personal reminders in **Next reminders**. Editing only the
+title, details or category keeps the existing deadline; changing the schedule starts
+a new countdown. **Done** resets an enabled reminder's countdown; **+15m** snoozes it.
+Event-based safety prompts are unchanged.
+
+The web/home-screen app still needs to be open and active to show reminders reliably.
+The native build updates its phone notifications after changes and preserves upcoming
+deadlines on resume. It queues up to four occurrences per reminder, sharing a total
+budget of 60; with many active reminders, fewer occurrences are queued for each.
+Reopen regularly to refill the queue. At most 60 reminders can be active in the native
+build. Notifications need permission and remain subject to phone settings; these are
+not iPhone Clock alarms and cannot sound while the phone is powered off.
 
 ## Known limitations (prototype) & upgrade path
 

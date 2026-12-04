@@ -39,12 +39,17 @@ function numId(id, slot = 0) {
   return h * 10 + (slot % 10);
 }
 
+export const NATIVE_LIMIT = 60;
+const NATIVE_SLOT_BASE = 1000000;
+
 /* Schedule a set of future occurrences for one reminder on the native OS.
    `occurrences` is an array of timestamps (ms). allowWhileIdle fires in Doze. */
-export async function scheduleNative(reminder, occurrences) {
-  const ln = LN(); if (!ln) return;
+export async function scheduleNative(reminder, occurrences, firstSlot = 0) {
+  const ln = LN(); if (!ln) throw new Error('Native notifications are not available in this build.');
+  if (!Number.isInteger(firstSlot) || firstSlot < 0 || firstSlot + occurrences.length > NATIVE_LIMIT)
+    throw new Error('Too many pending phone notifications.');
   const notifications = occurrences.map((at, i) => ({
-    id: numId(reminder.id, i),
+    id: NATIVE_SLOT_BASE + firstSlot + i,
     title: '⏰ ' + reminder.title,
     body: reminder.detail,
     schedule: { at: new Date(at), allowWhileIdle: true },
@@ -54,10 +59,15 @@ export async function scheduleNative(reminder, occurrences) {
   if (notifications.length) await ln.schedule({ notifications });
 }
 
-/* Cancel any pending OS notifications previously scheduled for this reminder. */
+export async function clearNativeSchedule() {
+  const ln = LN(); if (!ln) throw new Error('Native notifications are not available in this build.');
+  await ln.cancel({ notifications: Array.from({ length: NATIVE_LIMIT }, (_, i) => ({ id: NATIVE_SLOT_BASE + i })) });
+}
+
+/* Cancel legacy per-reminder IDs when upgrading to the collision-free slot pool. */
 export async function cancelNative(reminderId, maxSlots = 10) {
-  const ln = LN(); if (!ln) return;
+  const ln = LN(); if (!ln) throw new Error('Native notifications are not available in this build.');
   const ids = [];
   for (let i = 0; i < maxSlots; i++) ids.push({ id: numId(reminderId, i) });
-  try { await ln.cancel({ notifications: ids }); } catch (_) {}
+  await ln.cancel({ notifications: ids });
 }
