@@ -4,7 +4,7 @@ import { readFile, access, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { RULES_DOCUMENT, RULES_ARTICLES } from '../js/rules.js';
-import { CONTENT } from '../js/data/content.js';
+import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -47,7 +47,17 @@ test('every runtime JS module under js/ is precached, so no screen 503s offline'
   for (const module of modules) assert.ok(entries.has(module), 'not precached for offline: ' + module);
 });
 
-test('Boat opens the bundled water maker guide without a new route or network request', async () => {
+test('both complete Garmin manuals are bundled unchanged and precached with their guides', async () => {
+  const sw = await readFile(new URL('service-worker.js', root), 'utf8');
+  for (const article of GARMIN_ARTICLES) {
+    const pdf = await readFile(new URL(article.manual.file, root));
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    assert.equal(createHash('sha256').update(pdf).digest('hex'), article.manual.sha256);
+    assert.ok(sw.includes(`'./${article.manual.file}'`));
+  }
+});
+
+test('Boat contains interactive tools and routines, not wiki or other primary-tab content', async () => {
   const boat = await readFile(new URL('js/views/boat.js', root), 'utf8');
   const nodes = [];
   const render = vm.runInNewContext(boat.slice(boat.indexOf('export function renderBoat'))
@@ -56,10 +66,10 @@ test('Boat opens the bundled water maker guide without a new route or network re
     screenCard: () => ({})
   });
   render({ append() {} });
-  const link = nodes.find(node => node.tag === 'a' && node.href === '#/wiki/watermaker');
-  assert.ok(link);
-  const article = CONTENT.wiki.find(article => '#/wiki/' + article.id === link.href);
-  assert.ok(article?.body.includes('#/wiki/watermaker-run'));
+  const links = nodes.filter(node => node.tag === 'a').map(node => node.href);
+  for (const href of ['#/knots', '#/stars', '#/reminders', '#/breathe', '#/checklists', '#/shortcuts', '#/feedback'])
+    assert.ok(links.includes(href), href);
+  assert.ok(links.every(href => !/^#\/(wiki|procedures|log|entertain)(\/|$)/.test(href)));
   const worker = await readFile(new URL('service-worker.js', root), 'utf8');
   assert.ok(worker.includes("'./js/data/watermaker-guide.js'"));
 });

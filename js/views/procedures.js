@@ -13,19 +13,15 @@ import {
   flowChartGuidance
 } from '../procedures.js';
 import { createVoiceSettings } from '../speech.js';
+import { readerActions, readerSource } from '../reader.js';
 
 function pageLabel(refs) {
   if (!refs || !refs.length) return '';
   return refs.length > 1 ? 'Pages ' + refs.join(', ') : 'Page ' + refs[0];
 }
 
-function sourceNote(file, download, copyright) {
-  return h('details', { class: 'card' }, [
-    h('summary', {}, 'Source & full PDF'),
-    h('a', { class: 'btn small secondary', href: file, target: '_blank', rel: 'noopener' }, '📄 Open full PDF'),
-    h('a', { class: 'btn small secondary', style: 'margin-top:8px', href: file, download }, '⤓ Save PDF to device'),
-    h('p', { class: 'hint', style: 'margin-top:8px' }, copyright)
-  ]);
+function sourceNote(file, filename, copyright, voice, openFile = file) {
+  return readerSource(h, { pdf: { file, filename, copyright, openFile }, voice });
 }
 
 /* ---------- finder ---------- */
@@ -126,11 +122,11 @@ function renderProcedure(view, id) {
   );
 
   if (boat.length) {
-    view.append(h('div', { class: 'btnrow', style: 'margin-bottom:10px' }, [
-      h('button', { class: 'btn small', onclick: () => { speak(aloud); toast('Reading your actions…'); } }, '🔊 Read our actions'),
-      h('button', { class: 'btn small ghost', onclick: stopSpeaking }, '⏹ Stop')
-    ]));
-    boat.forEach(sec => view.append(h('section', { class: 'card proc-boat' }, [
+    view.append(readerActions(h, {
+      read: () => { speak(aloud); toast('Reading your actions…'); }, stop: stopSpeaking,
+      readLabel: 'Read our actions'
+    }));
+    boat.forEach(sec => view.append(h('section', { class: 'article card proc-boat' }, [
       h('h3', {}, '🛟 What we do on the boat'),
       sec.note ? h('p', { class: 'hint' }, sec.note) : '',
       stepList(sec.steps)
@@ -153,14 +149,9 @@ function renderProcedure(view, id) {
   }
 
   view.append(
-    h('div', { class: 'card' }, [
-      voiceSettings.element
-    ]),
-    proc.pageRefs.length ? h('a', {
-      class: 'btn small secondary', href: pdfPage(proc.pageRefs[0]), target: '_blank', rel: 'noopener'
-    }, `📄 Open ${pageLabel(proc.pageRefs)} in the full PDF`) : '',
-    h('p', { class: 'hint', style: 'margin-top:10px' }, PLAN.copyright),
-    h('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => go('#/procedures') }, '← All procedures')
+    sourceNote(PLAN.file, 'WTR Atlantic 2026 - Crisis Operations Plan.pdf', PLAN.copyright,
+      voiceSettings.element, proc.pageRefs.length ? pdfPage(proc.pageRefs[0]) : PLAN.file),
+    h('button', { type: 'button', class: 'reader-control', onclick: () => go('#/procedures') }, '← All procedures')
   );
 }
 
@@ -168,6 +159,7 @@ function renderProcedure(view, id) {
 function renderFlowChart(view) {
   const fc = FLOW_CHART;
   view.append(
+    h('h2', {}, 'Crisis Ops flow chart'),
     h('p', { class: 'sub' }, 'Quick decision aid from the official one-page chart. Verify against the full PDF.'),
     h('section', { class: 'card proc-contacts' }, [
       h('h3', {}, '📞 Emergency contacts'),
@@ -198,7 +190,7 @@ function renderFlowChart(view) {
       ]))
     ]),
     sourceNote(fc.file, 'Crisis Ops Flow Chart WTR 2026.pdf', fc.copyright),
-    h('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => go('#/procedures') }, '← All procedures')
+    h('button', { type: 'button', class: 'reader-control', onclick: () => go('#/procedures') }, '← All procedures')
   );
 }
 

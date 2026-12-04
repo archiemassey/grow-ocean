@@ -11,7 +11,9 @@ import {
 } from '../wikiStore.js';
 import { ACTION_CONDITIONS } from '../safety.js';
 import { RULES_DOCUMENT } from '../rules.js';
+import { PLAN, FLOW_CHART, allProcedures, searchProcedures } from '../procedures.js';
 import { createVoiceSettings } from '../speech.js';
+import { readerActions, readerSource } from '../reader.js';
 
 function stripHtml(html) {
   const d = document.createElement('div'); d.innerHTML = html; return d.textContent || '';
@@ -31,37 +33,31 @@ async function renderArticle(view, id) {
   if (!a) { view.append(h('div', { class: 'empty' }, 'Article not found.')); return; }
 
   const crit = a.priority === 1;
+  const pdf = a.manual || (a.readOnly ? {
+    file: RULES_DOCUMENT.file, openFile: a.ref,
+    filename: 'Race Rules WTR - Atlantic 2025 V1.0.pdf', copyright: RULES_DOCUMENT.copyright
+  } : null);
   const voiceSettings = createVoiceSettings(h, stopSpeaking);
   window.addEventListener('hashchange', () => voiceSettings.dispose(), { once: true });
   view.append(
     h('div', {}, [
       h('span', { class: 'chip ' + (crit ? 'crit' : '') }, a.category),
       crit ? h('span', { class: 'chip p1' }, 'PRIORITY 1') : '',
-      a.voice ? h('span', { class: 'chip voice' }, '🔊 voice') : '',
       a._edited ? h('span', { class: 'chip' }, a._new ? '✎ added' : '✎ edited') : ''
     ]),
     h('h2', {}, a.title),
     h('p', { class: 'sub' }, a.summary),
-    h('div', { class: 'btnrow', style: 'margin-bottom:8px' }, [
-      h('button', { class: 'btn small', onclick: () => { speak([a.title, ACTION_CONDITIONS[a.id], stripHtml(a.body)].filter(Boolean).join('. ')); toast('Reading aloud…'); } }, '🔊 Read aloud'),
-      h('button', { class: 'btn small ghost', onclick: stopSpeaking }, '⏹ Stop'),
-      a.readOnly ? '' : h('button', { class: 'btn small secondary', onclick: () => go('#/wiki/edit/' + a.id) }, '✏️ Edit')
-    ]),
+    readerActions(h, {
+      read: () => { speak([a.title, ACTION_CONDITIONS[a.id], stripHtml(a.body)].filter(Boolean).join('. ')); toast('Reading aloud…'); },
+      stop: stopSpeaking, edit: a.readOnly ? null : () => go('#/wiki/edit/' + a.id)
+    }),
     ACTION_CONDITIONS[a.id] ? h('p', { class: 'hint' }, ACTION_CONDITIONS[a.id]) : '',
     h('div', { class: 'article card', html: a.body }),
-    h('details', { class: 'card' }, [
-      h('summary', {}, 'Voice & source'),
-      a.ref ? h('p', { class: 'ref' }, ['Reference: ', h('a', { href: a.ref, target: '_blank', rel: 'noopener' },
-        a.readOnly ? 'Open unchanged offline PDF' : a.ref)]) : '',
-      voiceSettings.element
-    ]),
-    a.readOnly ? h('a', { class: 'btn small secondary', href: RULES_DOCUMENT.file,
-      download: 'Race Rules WTR - Atlantic 2025 V1.0.pdf' }, '⤓ Save original PDF') : '',
-    a.readOnly ? h('p', { class: 'hint' }, RULES_DOCUMENT.copyright) : '',
     a.id === 'official-rules' ? h('div', {}, RULES_DOCUMENT.pages.map(page =>
       h('a', { class: 'listrow', href: '#/wiki/official-rules-page-' + page.page },
         `PDF page ${page.page} — ${page.topic}`))) : '',
-    h('button', { class: 'btn secondary', style: 'margin-top:10px', onclick: () => go('#/wiki') }, '← All topics')
+    readerSource(h, { pdf, source: a.readOnly ? null : a.ref, voice: voiceSettings.element }),
+    h('button', { type: 'button', class: 'reader-control', onclick: () => go('#/wiki') }, '← All topics')
   );
 }
 
@@ -137,33 +133,87 @@ function toolbar() {
 }
 
 /* ---------- list ---------- */
+const WIKI_SECTIONS = [
+  ['safety', 'Safety first'], ['medical', 'Medical'], ['equipment', 'Equipment'],
+  ['rules', 'Race Rules'], ['boat', 'Boat'], ['other', 'Other topics']
+];
+
+function wikiSection(article) {
+  if (article.readOnly) return 'rules';
+  if (article.category === 'Safety') return 'safety';
+  if (article.category === 'Medical') return 'medical';
+  if (['Water maker', 'Garmin devices'].includes(article.category)) return 'equipment';
+  if (['Admin', 'Recovery', 'Morale', 'Boat'].includes(article.category)) return 'boat';
+  return 'other';
+}
+
 let _listView = null;
 async function renderList(view) {
   _listView = view;
-  view.innerHTML = '';
-  view.append(h('p', { class: 'sub' }, 'Tap a topic. Critical drills are flagged Priority 1. Use search if you’re in a hurry.'));
-  view.append(toolbar());
-  view.append(h('a', { class: 'btn secondary', href: '#/wiki/official-rules' }, '📄 Official rules · Atlantic 2025 v1.0'));
-
-  const search = h('input', { type: 'text', placeholder: '🔍 Search the wiki…', 'aria-label': 'Search wiki' });
-  const listWrap = h('div', {});
-  view.append(search, listWrap);
-
+  const enteredRoute = location.hash;
   const all = await getAllWiki();
-  const cats = [...new Set(all.map((w) => w.category))];
+  if (_listView !== view || location.hash !== enteredRoute) return;
+  view.innerHTML = '';
+  const search = h('input', { type: 'search', placeholder: 'Search guides, procedures and PDFs', 'aria-label': 'Search wiki' });
+  const listWrap = h('div', {});
+  const headings = new Map();
+  const shortcuts = h('nav', { class: 'btnrow', 'aria-label': 'Wiki sections' });
+  for (const [id, title] of WIKI_SECTIONS.filter(([id]) => id !== 'other')) {
+    shortcuts.append(h('button', { type: 'button', class: 'btn small secondary', onclick: () => {
+      search.value = '';
+      draw();
+      const heading = headings.get(id);
+      heading.scrollIntoView({ block: 'start' });
+      heading.focus({ preventScroll: true });
+    } }, title));
+  }
+  view.append(shortcuts, h('p', { class: 'sub' },
+    'All procedures, reference guides and PDFs. Choose a section or search. Critical drills are flagged Priority 1.'),
+    search, toolbar(), listWrap);
+  const entries = [
+    { title: 'Emergency procedures', summary: 'Official Crisis Ops finder - on-boat actions first',
+      section: 'safety', href: '#/procedures', priority: 0 },
+    { title: 'Crisis Ops flow chart', summary: 'Official emergency decision aid and contacts',
+      section: 'safety', href: '#/procedures/flow', priority: 0 },
+    ...allProcedures().map(proc => ({
+      title: proc.title, summary: 'Official Crisis Ops - ' + proc.pageRefs.map(page => 'PDF page ' + page).join(', '),
+      section: ['5', '6', '7', '13', '16'].includes(proc.id) ? 'medical' : 'safety',
+      href: '#/procedures/' + proc.id, priority: proc.priority, procedureId: proc.id
+    })),
+    ...all.map(article => ({ ...article, section: wikiSection(article), href: '#/wiki/' + article.id })),
+    ...[
+      [PLAN.title, PLAN.file, 'safety'],
+      ['Crisis Ops flow chart', FLOW_CHART.file, 'safety'],
+      [RULES_DOCUMENT.title, RULES_DOCUMENT.file, 'rules'],
+      ...all.filter(article => article.manual).map(article =>
+        [article.title.replace(' - basic guide', ''), article.manual.file, 'equipment'])
+    ].map(([title, href, section]) => ({
+      title: title + ' - full PDF', summary: 'Complete original document - available offline',
+      section, href, priority: 0, pdf: true
+    }))
+  ];
 
   function draw(filter = '') {
     listWrap.innerHTML = '';
-    const f = filter.trim().toLowerCase();
-    const matches = all.filter((w) =>
-      !f || [w.title, w.summary, w.category, stripHtml(w.body)].some(text => text.toLowerCase().includes(f)));
+    headings.clear();
+    const f = filter.trim().replace(/\s+/g, ' ').toLowerCase();
+    const procedures = new Set(searchProcedures(f).map(proc => proc.id));
+    const matches = entries.filter(entry => !f ||
+      procedures.has(entry.procedureId) ||
+      [entry.title, entry.summary, entry.category || '', stripHtml(entry.body || ''),
+        WIKI_SECTIONS.find(([id]) => id === entry.section)[1]]
+        .some(text => text.replace(/\s+/g, ' ').toLowerCase().includes(f)));
     if (!matches.length) { listWrap.append(h('div', { class: 'empty' }, 'No topics match.')); return; }
-    cats.forEach((cat) => {
-      const items = matches.filter((w) => w.category === cat).sort((a, b) => a.priority - b.priority);
-      if (!items.length) return;
-      listWrap.append(h('div', { class: 'cat-head' }, cat));
+    WIKI_SECTIONS.forEach(([id, title]) => {
+      const items = matches.filter(entry => entry.section === id).sort((a, b) => a.priority - b.priority);
+      if (!items.length && (f || id === 'other')) return;
+      const heading = h('h2', { class: 'cat-head', id: 'wiki-section-' + id, tabindex: '-1' }, title);
+      headings.set(id, heading);
+      listWrap.append(heading);
+      if (!items.length) listWrap.append(h('p', { class: 'hint' }, 'No topics in this section.'));
       items.forEach((w) => listWrap.append(
-        h('a', { class: 'listrow', href: '#/wiki/' + w.id }, [
+        h('a', { class: 'listrow', href: w.href, target: w.pdf ? '_blank' : null,
+          rel: w.pdf ? 'noopener' : null }, [
           h('span', { class: 'lead' }, w.priority === 1 ? '🛟' : (w.voice ? '🔊' : (w._edited ? '✎' : '📄'))),
           h('span', { class: 'body' }, [
             h('span', { class: 't' }, w.title),

@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v34** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v36** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v34** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v36** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -52,33 +52,52 @@ release process where service workers are unavailable.
 
 ## Navigation and boat functions
 
-**v24 has four primary destinations: Home, Boat, Log and Entertainment.** Boat groups
-Quick Wiki and official rules, the knot guide, checklists, reminders, star guide, feedback and Siri setup.
-Existing `#/wiki`, `#/checklists`, `#/reminders`, `#/log/...` and `#/entertain/...` URLs,
-Siri links and manifest quick actions remain valid. Wiki/checklist/reminder detail screens
-highlight Boat. The app Back button goes to the section parent (then Boat), including
-cold-start deep links; the browser Back gesture still follows your actual history.
+**v35 has five primary destinations: Home, Wiki, Boat, Log and Entertainment.**
+Wiki brings together all reference articles, official procedures, PDF summaries and
+the five bundled full PDFs. Its top shortcuts jump to **Safety first**, **Medical**,
+**Equipment**, **Race Rules** and **Boat** without changing the route. A shortcut clears
+any search filter before scrolling to its section. Search covers wiki article bodies,
+official procedure steps/synonyms and PDF titles; custom categories appear under Other topics.
+The Boat section inside Wiki contains reference notes such as hatches and stowage.
+The separate **Boat tab** holds interactive tools and routines: knots, star guide,
+checklists, reminders, breath work, feedback, Siri setup and screen settings, not wiki links.
+
+Existing `#/wiki`, `#/procedures`, `#/checklists`, `#/reminders`, `#/log/...` and
+`#/entertain/...` URLs, Siri links and manifest quick actions remain valid.
+Wiki articles and procedures highlight Wiki; tools and routines highlight Boat.
+Back from a procedure returns to the procedure finder, then Wiki; from a wiki article
+it returns to Wiki (rule extracts return to the rules overview first). Cold-start
+deep links follow the same parents; browser Back still follows your actual history.
+
+Article and procedure readers use the same content-first layout: a title, short summary,
+compact unfilled audio/edit controls and the content. Original PDF links and voice choices
+sit together in a collapsed **Original PDF & voice settings** disclosure below the content;
+pages without a PDF use **Source & voice settings**. **Open original PDF** opens the
+relevant rules/procedure page where available; **Save PDF** saves the complete original.
+Controls use smaller type and padding, wrap on narrow screens and retain 44 px touch
+targets on touch devices. Shared reader controls/source UI lives in `js/reader.js`.
+Emergency action emphasis, read-aloud content, crew edits and original PDF files are unchanged.
 
 The **compact shift strip stays visible on every screen**. Tap it for Home's full shift
 controls. It names Rower 1 / Rower 2 and shows a timestamp-based countdown, with explicit
 “No shift running”, “Handover in ≤10 min” and “Overdue” text, not colour alone.
-The **MOB / Mayday / EPIRB shortcuts are on Home only**, in the prominent Emergency
-procedures section below the timer. Tap Home from any screen to reach them. They open
+The **MOB / Mayday / EPIRB shortcuts remain on Home**, in the prominent Emergency
+procedures section below the timer. These procedures are also available in Wiki. They open
 instructions, not radio transmissions or distress activation. Emergency navigation stops
 entertainment Auto, timed reveals, speech and white noise. Only the compact shift strip
-and four-tab navigation stay pinned; there is no global emergency bar taking screen space.
+and five-tab navigation stay pinned; there is no global emergency bar taking screen space.
 The navigation respects safe areas and entertainment controls sit above it; on short
 screens those player controls scroll normally to leave room for the activity.
 No emergency approval/review banners are shipped in the app.
 
 Home keeps **This shift first**, followed by the timer, **Record handover** (existing watch
 log), due reminders and collapsed About & updates. Reset requires confirmation. The mocked
-live metrics are no longer on Home; the explicitly labelled prototype remains in Boat and
+live metrics are no longer on Home; the explicitly labelled prototype remains in
 Entertainment. Log forms, recordings, settings and entertainment no-repeat histories are unchanged.
 
 | # | Function | What it does | Source "Type" |
 |---|----------|--------------|---------------|
-| 1 | **Quick Wiki** | Full-text search, unchanged offline Atlantic 2025 v1.0 rules PDF and 11 read-only, page-referenced extracts. Action-focused instructions; voice settings and source links in a disclosure. Crew notes remain editable, exportable and importable without changing official rules. | Document |
+| 1 | **Wiki** | Section shortcuts, full-text article/procedure search, PDF summaries and original offline PDFs. Action-focused instructions; voice settings and source links in a disclosure. Crew notes remain editable, exportable and importable without changing official rules. | Document |
 | 2 | **Scheduled reminders** | Recurring prompts (sun cream, hydration, meds, battery/bilge/solar checks, stretching). Toggle on/off, snooze, mark done. | Scheduled notification |
 | 3 | **Event reminders** | Triggered safety prompts (CLIP ON, shift-change 10-min warning, run water-maker, grab-bag check). | Triggered notification |
 | 4 | **Checklists** | Grab-bag, pre-shift safety, medical inventory, weekly maintenance, daily nutrition. Ticks saved on device with progress bars. | Checklist / Log |
@@ -134,7 +153,7 @@ qualified to avoid promising safe rescue, towing, sea-anchor, jackstay or person
 applications. These are practice guides, not boat-specific approved procedures.
 Practise with an instructor and follow the boat's approved methods for critical connections.
 
-### Water maker guide (Boat → Water maker guide, `#/wiki/watermaker`)
+### Water maker guide (Wiki → Equipment, `#/wiki/watermaker`)
 
 Release **v29** adds five searchable, read-aloud Wiki pages for the **Schenker ZEN 30**:
 overview, daily use, fault checks, care/spares/finish, and equipment/help.
@@ -165,6 +184,25 @@ or invented drinking-water acceptance threshold.
 Pages use the existing crew-edit/export/import system; updates preserve local edits.
 Use **Reset to original** to restore a built-in guide page. Source and open-review records
 are in `docs/safety-review.md`; content is in `js/data/watermaker-guide.js`.
+
+### Garmin device guides (Wiki → Equipment)
+
+Release **v34** adds short, searchable, read-aloud basic guides for the
+**inReach Mini 2** (`#/wiki/inreach-mini-2`) and **GPS 73** (`#/wiki/gps73`).
+Each page has **Open original PDF** and **Save PDF** controls under
+**Original PDF & voice settings**, below the guide.
+Both original Garmin PDFs and the guide text are bundled in the offline download;
+connect on land and wait for **Offline app ready** before leaving. Garmin's external
+source links still need internet. The guides are editable crew notes; editing or
+resetting a guide does not change its PDF or remove the manual controls.
+
+The inReach guide covers activation, messages, tracking, navigation and SOS.
+The GPS 73 guide covers batteries, waypoints, navigation, tracks and MOB.
+**GPS 73 MOB marks a position and starts navigation; it does not transmit a distress alert.**
+The inReach needs activation, an active satellite subscription and a clear sky view
+for satellite communication. Practise normal operation before departure; never send
+a real SOS as a test. Original summaries and manual source metadata are in
+`js/data/garmin-guides.js`; unchanged PDFs are in `references/`.
 
 ### Screen modes: sunlight & night vision
 
@@ -344,7 +382,7 @@ grow-ocean-app/
 │  ├─ data/entertainment-pack.json  Versioned built-in entertainment with provenance
 │  ├─ data/rules-data.js      Page-exact text and SHA-256 of the original PDF
 │  └─ views/                  One file per screen: home, wiki, reminders, checklists, log, entertain, feedback
-├─ references/                Original crew-provided rules PDF (unchanged)
+├─ references/                Original rules, crisis procedures and Garmin manual PDFs (unchanged)
 ├─ docs/safety-review.md       Repository-only review record; not shipped in the offline app
 ├─ tools/                     Static build, content validation and manual PDF extraction
 └─ icons/                     App icons (192, 512, maskable)
@@ -680,7 +718,7 @@ question-by-question fact verification; tone, factual quality and suitability st
 
 ### Official rules reference
 
-Wiki → **Official rules · Atlantic 2025 v1.0** opens the authoritative, unchanged
+Wiki → **Race Rules** includes the authoritative, unchanged
 `references/race-rules-wtr-atlantic-2025-v1.0.pdf`. Downloaded through the crew's authorised
 SharePoint browser session on 9 September 2026, it is 257,956 bytes / 11 PDF pages.
 SHA-256: `d1cfd9056383d3e2bc6955234e7c0f46b1ffe67412997c2fcca1e815b416646d`.
