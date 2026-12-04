@@ -58,6 +58,8 @@ test('Home puts the compact thought first, then actions, with review prose out o
   const wiki = await readFile(new URL('../js/views/wiki.js', import.meta.url), 'utf8');
   const checks = await readFile(new URL('../js/views/checklists.js', import.meta.url), 'utf8');
   assert.match(home, /view\.append\(hero, inspiration, primary, emergency, backdrop, sheet\)/);
+  assert.doesNotMatch(home, /href: '#\/stars'|star-link/);
+  assert.match(home, /href: '#\/log\/watch', class: 'btn handover-action primary-home'/);
   assert.doesNotMatch(home, /Live snapshot/);
   const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(shell, /emergencyNav|emergency-nav/);

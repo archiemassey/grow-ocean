@@ -2,7 +2,7 @@ import { db } from './db.js';
 import { normaliseSchedule, computeSchedule, currentSegment } from './shift-schedule.js';
 
 export const SHIFT_DEFAULTS = Object.freeze({
-  shiftMin: 90, shiftStart: null, activeRower: 'Rower 1', shiftLastStart: 0,
+  shiftMin: 120, shiftStart: null, activeRower: 'Rower 1', shiftLastStart: 0,
   // Day/night schedule (deterministic from these settings + the phone clock, so two
   // phones with the same settings stay in sync without sharing a start time).
   scheduleOn: false, splitPct: 50, nightShiftMin: 180, dayShiftMin: 90, nightStartMin: 1200,

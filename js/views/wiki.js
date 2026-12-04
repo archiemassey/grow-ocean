@@ -185,11 +185,15 @@ async function renderList(view) {
       [PLAN.title, PLAN.file, 'safety'],
       ['Crisis Ops flow chart', FLOW_CHART.file, 'safety'],
       [RULES_DOCUMENT.title, RULES_DOCUMENT.file, 'rules'],
-      ...all.filter(article => article.manual).map(article =>
-        [article.title.replace(' - basic guide', ''), article.manual.file, 'equipment'])
     ].map(([title, href, section]) => ({
       title: title + ' - full PDF', summary: 'Complete original document - available offline',
       section, href, priority: 0, pdf: true
+    })),
+    ...[...new Map(all.filter(article => article.manual)
+      .map(article => [article.manual.file, article])).values()].map(article => ({
+      title: (article.manual.title || article.title.replace(' - basic guide', '')) + ' - full PDF',
+      summary: 'Complete original document - available offline', category: article.category,
+      section: 'equipment', href: article.manual.file, manual: article.manual, priority: 0, pdf: true
     }))
   ];
 
@@ -205,7 +209,14 @@ async function renderList(view) {
         .some(text => text.replace(/\s+/g, ' ').toLowerCase().includes(f)));
     if (!matches.length) { listWrap.append(h('div', { class: 'empty' }, 'No topics match.')); return; }
     WIKI_SECTIONS.forEach(([id, title]) => {
-      const items = matches.filter(entry => entry.section === id).sort((a, b) => a.priority - b.priority);
+      const items = matches.filter(entry => entry.section === id).sort((a, b) => {
+        if (id === 'equipment') {
+          const group = (a.category || '').localeCompare(b.category || '') ||
+            (a.manual?.file || a.id || '').localeCompare(b.manual?.file || b.id || '');
+          if (group) return group;
+        }
+        return a.priority - b.priority;
+      });
       if (!items.length && (f || id === 'other')) return;
       const heading = h('h2', { class: 'cat-head', id: 'wiki-section-' + id, tabindex: '-1' }, title);
       headings.set(id, heading);

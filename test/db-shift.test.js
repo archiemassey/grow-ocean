@@ -51,7 +51,7 @@ test('related settings use one committed transaction, serialize tabs and roll ba
   const writes = await Promise.all([1, 2].map(() => db.updateSettings(SHIFT_DEFAULTS,
     state => ({ ...state, shiftMin: state.shiftMin + 5, activeRower: 'Rower 2', shiftStart: 1234 }))));
   assert.equal(transactionCount, 2, 'each related read/write is a single transaction');
-  assert.equal(writes[1].shiftMin, 100, 'second tab reads latest committed duration');
+  assert.equal(writes[1].shiftMin, 130, 'second tab reads latest committed duration');
   assert.equal(records.get('shiftStart').value, 1234);
   assert.equal(records.get('activeRower').value, 'Rower 2');
   assert.equal(records.get('crew-note').value, 'Keep me', 'unrelated settings are not rewritten');

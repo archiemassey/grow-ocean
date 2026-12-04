@@ -73,7 +73,7 @@ test('saved Stargazing and procedure prose is spoken and displayed unchanged, no
 });
 
 test('Garmin readers expose each full offline PDF separately from the editable guide', async () => {
-  const guides = CONTENT.wiki.filter(article => article.manual);
+  const guides = CONTENT.wiki.filter(article => article.category === 'Garmin devices');
   assert.equal(guides.length, 2);
   for (const article of guides) {
     for (const body of [article.body, '<p>Our edited guide.</p>']) {
@@ -195,4 +195,25 @@ test('primary dock exposes Home, Wiki, Boat, Log and Entertainment in order', as
   const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.deepEqual([...shell.matchAll(/class="tab" data-tab="([^"]+)"/g)].map(match => match[1]),
     ['home', 'wiki', 'boat', 'log', 'entertain']);
+});
+
+test('Equipment keeps each device manual and its guides together with only one PDF link per manual', async () => {
+  const ui = await wikiIndex();
+  const entries = [];
+  let section;
+  for (const node of ui.nodes()) {
+    if (node.tag === 'h2') section = node.children[0];
+    if (section === 'Equipment' && node.tag === 'a') entries.push(node.href);
+  }
+  const manuals = new Map();
+  for (const article of CONTENT.wiki.filter(article => article.manual)) {
+    if (!manuals.has(article.manual.file)) manuals.set(article.manual.file, []);
+    manuals.get(article.manual.file).push('#/wiki/' + article.id);
+  }
+  for (const [file, guides] of manuals) {
+    assert.equal(entries.filter(href => href === file).length, 1, file);
+    const positions = [file, ...guides].map(href => entries.indexOf(href)).sort((a, b) => a - b);
+    assert.ok(positions[0] >= 0);
+    assert.equal(positions.at(-1) - positions[0] + 1, positions.length, file + ': group must be contiguous');
+  }
 });

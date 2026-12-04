@@ -106,7 +106,7 @@ export async function renderHome(view, param, signal) {
   // rowed and, if GPS is on, nautical miles made.
   const totalsLine = h('p', { class: 'totals-line hint', 'aria-live': 'polite', hidden: true });
   const inspiration = h('section', { class: 'card inspiration', 'aria-label': 'This shift' }, [
-    perspective, totalsLine, h('a', { href: '#/stars', class: 'star-link' }, '✦ Star guide →')
+    perspective, totalsLine
   ]);
   const primary = h('a', { href: '#/log/watch', class: 'btn handover-action primary-home' }, '⬤ Record handover');
 

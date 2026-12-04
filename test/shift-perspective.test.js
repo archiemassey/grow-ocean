@@ -147,7 +147,7 @@ test('Home starts and swaps update This shift; duration edits, clock changes and
   const firstView = await home.render();
   assert.equal(firstView.children[0]['aria-label'], 'Shift timer', 'hero timer is first main content');
   assert.equal(firstView.children[1]['aria-label'], 'This shift', 'inspiration follows the timer');
-  assert.ok(home.nodes().some(node => node.href === '#/stars'));
+  assert.ok(!home.nodes().some(node => node.href === '#/stars'));
   const welcome = home.text();
   await home.render();
   assert.equal(home.text(), welcome);

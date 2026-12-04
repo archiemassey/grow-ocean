@@ -34,7 +34,7 @@ test('shared shift state commits Start, duration, Swap and Reset without diverge
   await store.change('start');
   await store.change('longer');
   assert.equal(store.snapshot().state.shiftStart, 1000);
-  assert.equal(store.snapshot().state.shiftMin, 95);
+  assert.equal(store.snapshot().state.shiftMin, 125);
   await store.change('shorter');
   await store.change('swap');
   assert.equal(store.snapshot().state.shiftStart, 1001);
@@ -63,7 +63,7 @@ test('concurrent tabs modify latest persisted state atomically and refresh by no
   await Promise.all([a.change('longer'), b.change('longer')]);
   await Promise.all([a.refresh(), b.refresh()]);
   assert.deepEqual(a.snapshot(), b.snapshot());
-  assert.equal(a.snapshot().state.shiftMin, 100);
+  assert.equal(a.snapshot().state.shiftMin, 130);
   assert.equal(a.snapshot().state.shiftStart, 1001);
 });
 
@@ -98,7 +98,7 @@ test('pause freezes the remaining time and resume continues from exactly where i
   const store = createShiftStore(db, { now: () => clock });
   await store.refresh();
   await store.change('start');
-  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '90:00');
+  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '120:00');
 
   clock += 30 * 60000; // 30 minutes of rowing
   await store.change('pause');
@@ -106,18 +106,18 @@ test('pause freezes the remaining time and resume continues from exactly where i
   assert.equal(display.paused, true);
   assert.equal(display.running, false);
   assert.equal(display.status, 'paused');
-  assert.equal(display.time, '60:00', 'paused clock freezes with 60 minutes left');
+  assert.equal(display.time, '90:00', 'paused clock freezes with 90 minutes left');
   assert.equal(store.snapshot().state.shiftStart, null, 'paused shift has no running start');
 
   clock += 45 * 60000; // time passes while paused — must not drain the timer
   display = shiftDisplay(store.snapshot().state, clock);
-  assert.equal(display.time, '60:00', 'the frozen time does not drain while paused');
+  assert.equal(display.time, '90:00', 'the frozen time does not drain while paused');
 
   await store.change('start'); // resume
   display = shiftDisplay(store.snapshot().state, clock);
   assert.equal(display.paused, false);
   assert.equal(display.running, true);
-  assert.equal(display.time, '60:00', 'resume continues from the frozen 60 minutes');
+  assert.equal(display.time, '90:00', 'resume continues from the frozen 90 minutes');
 });
 
 test('reset restarts a running stint to full length without rotating the shift identity', async () => {
@@ -128,10 +128,10 @@ test('reset restarts a running stint to full length without rotating the shift i
   await store.change('start');
   const stintId = store.snapshot().state.shiftLastStart;
   clock += 70 * 60000;
-  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '20:00');
+  assert.equal(shiftDisplay(store.snapshot().state, clock).time, '50:00');
   await store.change('reset');
   const after = store.snapshot().state;
-  assert.equal(shiftDisplay(after, clock).time, '90:00', 'reset returns to the full configured length');
+  assert.equal(shiftDisplay(after, clock).time, '120:00', 'reset returns to the full configured length');
   assert.equal(after.running ?? true, true);
   assert.equal(shiftDisplay(after, clock).running, true, 'reset leaves the stint running');
   assert.equal(after.shiftLastStart, stintId, 'reset keeps the same shift identity (perspective)');
@@ -230,12 +230,21 @@ test('setNames persists trimmed display names without disturbing the timer', asy
 test('countdown uses wall-clock timestamps through warnings, zero, overdue and resume across midnight', () => {
   const start = Date.parse('2026-09-17T23:30:00Z');
   const state = { ...SHIFT_DEFAULTS, shiftStart: start };
-  assert.equal(shiftDisplay(state, start).time, '90:00');
-  assert.equal(shiftDisplay(state, start + 80 * 60000).status, 'warning');
-  assert.equal(shiftDisplay(state, start + 90 * 60000).status, 'overdue');
-  assert.equal(shiftDisplay(state, start + 92 * 60000).time, '+02:00');
-  assert.equal(shiftDisplay(state, Date.parse('2026-09-18T00:15:00Z')).time, '45:00');
+  assert.equal(shiftDisplay(state, start).time, '120:00');
+  assert.equal(shiftDisplay(state, start + 110 * 60000).status, 'warning');
+  assert.equal(shiftDisplay(state, start + 120 * 60000).status, 'overdue');
+  assert.equal(shiftDisplay(state, start + 122 * 60000).time, '+02:00');
+  assert.equal(shiftDisplay(state, Date.parse('2026-09-18T00:15:00Z')).time, '75:00');
   assert.equal(shiftDisplay(SHIFT_DEFAULTS).status, 'idle');
+});
+
+test('a saved unscheduled duration survives the two-hour default and starts at its saved length', async () => {
+  const db = storage();
+  await db.updateSettings(SHIFT_DEFAULTS, saved => ({ ...saved, shiftMin: 75 }));
+  const store = createShiftStore(db, { now: () => 1000 });
+  await store.refresh();
+  await store.change('start');
+  assert.equal(shiftDisplay(store.snapshot().state, 1000).time, '75:00');
 });
 
 test('foreground clock has one interval, stops while hidden and refreshes on resume and cross-tab messages', async () => {

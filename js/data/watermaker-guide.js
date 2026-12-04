@@ -1,13 +1,23 @@
-const MANUAL = 'https://cruiserservices.com/wp-content/uploads/2025/01/MANUAL-ZEN30-12_24V-TRASD-ENG.pdf';
+export const WATERMAKER_MANUAL = {
+  file: 'references/schenker-zen30-owners-manual.pdf',
+  filename: 'Schenker ZEN 30 Owners Manual.pdf',
+  title: 'Water maker - Schenker ZEN 30',
+  source: 'https://cruiserservices.com/wp-content/uploads/2025/01/MANUAL-ZEN30-12_24V-TRASD-ENG.pdf',
+  revision: '30Z12/24.B.2021',
+  pages: 44,
+  sha256: '3043a9d232e967f80f622c332ca5714521b5925578e7c3d8a4c37cccda24dbbc'
+};
+const MANUAL = WATERMAKER_MANUAL.file;
 const MACTRA = 'https://www.mactramarine.co.uk/ocean-rowers-access-page';
 
 function source(page, sections) {
   return `<p class="ref">Manufacturer: ${sections}, printed page ${page - 1}
-    (<a href="${MANUAL}#page=${page}" target="_blank" rel="noopener">PDF page ${page} - online</a>).</p>`;
+    (<a href="${MANUAL}#page=${page}" target="_blank" rel="noopener">PDF page ${page} - offline</a>).</p>`;
 }
 
 function article(id, title, summary, body) {
-  return { id, title, summary, body, category: 'Water maker', priority: 2, voice: true, ref: MACTRA };
+  return { id, title, summary, body, category: 'Water maker', priority: 2, voice: true,
+    ref: MACTRA, manual: WATERMAKER_MANUAL };
 }
 
 export const WATERMAKER_ARTICLES = [
@@ -26,7 +36,7 @@ export const WATERMAKER_ARTICLES = [
       Do not run in visibly polluted water or a suspected algae bloom. Keep the electric pump and controls dry.</p>
     <p>Use the controls and procedures you practised with your installer.
       If you cannot identify a valve or control, ask Mactra before using it.</p>
-    <p>The guide works offline. You need internet to open the manuals and training links.</p>`),
+    <p>The guide and full ZEN 30 manual work offline. Training links need internet.</p>`),
 
   article('watermaker-run', 'Water maker - daily use',
     'Check the intake and power, watch the pressure, and stop on a clunk.',
@@ -175,10 +185,10 @@ export const WATERMAKER_ARTICLES = [
     <h3>Get help</h3>
     <p>Contact Mactra on <a href="tel:+441934517288">+44 1934 517288</a>
       for equipment or reset questions. At sea, tell the race Safety Officer if you cannot make water.</p>
-    <h3>Manuals and training - internet needed</h3>
+    <h3>Manual and training</h3>
     <p><a href="${MANUAL}" target="_blank" rel="noopener">ZEN 30 manual
-      30Z12/24.B.2021 - online PDF</a>. The printed page number is one lower than the PDF page number.
-      You need internet to open the full manual and diagrams.</p>
+      30Z12/24.B.2021 - offline PDF</a>. The printed page number is one lower than the PDF page number.
+      The full manual and diagrams are available offline.</p>
     <p><a href="${MACTRA}" target="_blank" rel="noopener">Mactra Ocean Rowers Access
       Page - online, access required</a>. Open this for rowing training and spares information.</p>`)
 ];

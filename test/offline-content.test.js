@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { RULES_DOCUMENT, RULES_ARTICLES } from '../js/rules.js';
 import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
+import { WATERMAKER_ARTICLES, WATERMAKER_MANUAL } from '../js/data/watermaker-guide.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -55,6 +56,25 @@ test('both complete Garmin manuals are bundled unchanged and precached with thei
     assert.equal(createHash('sha256').update(pdf).digest('hex'), article.manual.sha256);
     assert.ok(sw.includes(`'./${article.manual.file}'`));
   }
+});
+
+test('water maker guides use the unchanged bundled manual, including exact offline page links', async () => {
+  const bytes = await readFile(new URL(WATERMAKER_MANUAL.file, root));
+  assert.equal(bytes.subarray(0, 5).toString(), '%PDF-');
+  assert.equal(createHash('sha256').update(bytes).digest('hex'), WATERMAKER_MANUAL.sha256);
+  const worker = await readFile(new URL('service-worker.js', root), 'utf8');
+  assert.ok(worker.includes(`'./${WATERMAKER_MANUAL.file}'`));
+  let pageLinks = 0;
+  for (const article of WATERMAKER_ARTICLES) {
+    assert.equal(article.manual, WATERMAKER_MANUAL);
+    assert.doesNotMatch(article.body, /internet to open the full manual|online PDF|PDF page \d+ - online/);
+    for (const [, href, page] of article.body.matchAll(/href="([^"]+)#page=(\d+)"/g)) {
+      assert.equal(href, WATERMAKER_MANUAL.file);
+      assert.ok(Number(page) >= 1 && Number(page) <= WATERMAKER_MANUAL.pages);
+      pageLinks++;
+    }
+  }
+  assert.ok(pageLinks > 0);
 });
 
 test('Boat contains interactive tools and routines, not wiki or other primary-tab content', async () => {

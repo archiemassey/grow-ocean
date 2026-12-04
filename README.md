@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v35** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v36** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v35** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v36** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -54,7 +54,7 @@ release process where service workers are unavailable.
 
 **v35 has five primary destinations: Home, Wiki, Boat, Log and Entertainment.**
 Wiki brings together all reference articles, official procedures, PDF summaries and
-the five bundled full PDFs. Its top shortcuts jump to **Safety first**, **Medical**,
+the six bundled full PDFs. Its top shortcuts jump to **Safety first**, **Medical**,
 **Equipment**, **Race Rules** and **Boat** without changing the route. A shortcut clears
 any search filter before scrolling to its section. Search covers wiki article bodies,
 official procedure steps/synonyms and PDF titles; custom categories appear under Other topics.
@@ -89,6 +89,11 @@ and five-tab navigation stay pinned; there is no global emergency bar taking scr
 The navigation respects safe areas and entertainment controls sit above it; on short
 screens those player controls scroll normally to leave room for the activity.
 No emergency approval/review banners are shipped in the app.
+
+Without a configured schedule, a new timer defaults to **two hours (120 minutes)**.
+Saved manual durations and day/night schedule lengths are unchanged. Home no longer
+has a Star guide link, leaving more room for **Record handover** on iPhone;
+the Star guide remains under Boat.
 
 Home keeps **This shift first**, followed by the timer, **Record handover** (existing watch
 log), due reminders and collapsed About & updates. Reset requires confirmation. The mocked
@@ -162,8 +167,13 @@ about how the guide was compiled. Equipment checks, safety warnings and online r
 The original summaries combine manufacturer manual **30Z12/24.B.2021**, Mactra's written
 race-spares guidance, the crew-supplied imperfect training-call transcript and the speaker's
 summary received on 11 November 2026. They are not a verified transcript of the videos or Mactra-approved procedures.
-The guide text is bundled offline; external manual and training links need internet.
-No manual PDF, training video, access password or personal conversation is redistributed.
+Release **v36** bundles the unchanged 44-page ZEN 30 manual **30Z12/24.B.2021**
+alongside the offline guide. All five water maker pages offer **Open original PDF**
+and **Save PDF** in the shared disclosure; their page-reference links open the local
+manual. The Equipment list groups related guides and their PDF together, with one
+entry per original PDF, so Garmin devices and water maker topics are not interleaved.
+External training links still need internet. No training video, access password or
+personal conversation is redistributed.
 
 At the crew's direction, the **Call Summary is the definitive rowing guidance**; the manual
 fills compatible gaps only. This guide targets the simpler pressure-switch/relay controller
@@ -377,7 +387,7 @@ grow-ocean-app/
 │  ├─ data/entertainment-pack.json  Versioned built-in entertainment with provenance
 │  ├─ data/rules-data.js      Page-exact text and SHA-256 of the original PDF
 │  └─ views/                  One file per screen: home, wiki, reminders, checklists, log, entertain, feedback
-├─ references/                Original rules, crisis procedures and Garmin manual PDFs (unchanged)
+├─ references/                Original rules, crisis procedures and equipment manual PDFs (unchanged)
 ├─ docs/safety-review.md       Repository-only review record; not shipped in the offline app
 ├─ tools/                     Static build, content validation and manual PDF extraction
 └─ icons/                     App icons (192, 512, maskable)
@@ -548,7 +558,7 @@ backdrop tap or its **✕**; its open/closed state is driven entirely by CSS (no
 timer), and focus is trapped and restored.
 The global shift strip is hidden on Home (the hero already shows the live status) and shown
 on every other screen. The inspiration text uses a small, dedicated set of gentle
-prompts with a Star guide link and a reminder that boat and watch duties come first. It
+prompts and a reminder that boat and watch duties come first. It
 never draws from or resets the entertainment deck.
 
 **Manual stopwatch seeded by the schedule.** In day/night schedule mode the dial normally
