@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v33** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v34** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v33** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v34** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -246,6 +246,11 @@ Where a procedure says to contact the Duty/Safety Officer or NMOC, the **officia
 is shown inline as a tap-to-dial link** (and spoken in read-aloud) so the crew never has to
 leave the guidance to find a number. Numbers are injected at display time from
 `js/procedures.js` (`CONTACTS`) and are never stored in the verbatim step data.
+
+On the **Crisis Ops flow chart**, DO, DO-alt and NMOC numbers appear only in the
+tap-to-dial contact block at the top, not repeatedly in the guidance below.
+Contact names and instructions remain; individual procedure pages still show inline
+numbers. The official source data and PDFs are unchanged.
 
 MOB now leads with the two-person reality: one casualty, one rescuer aboard. It offers
 short orientation and distress-communications prompts, links directly to the offline Mayday

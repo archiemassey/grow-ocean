@@ -3,13 +3,14 @@
      #/procedures        → finder (search + triaged list + flow-chart shortcut)
      #/procedures/flow   → Crisis Ops flow chart (quick decision aid + contacts)
      #/procedures/<id>   → one procedure, rower actions first, shore collapsed
-   Every word shown is copied verbatim from the official PDFs. Rowers always
+   Source wording is retained, except repeated flow-chart contact numbers. Rowers always
    see THEIR actions first; shore-team actions are kept for context, collapsed. */
 
 import { h, go, speak, stopSpeaking, toast } from '../app.js';
 import {
   PLAN, FLOW_CHART, emergencyProcedures, otherProcedures,
-  getProcedure, boatSections, shoreSections, searchProcedures, pdfPage, withContacts, contactInsertions
+  getProcedure, boatSections, shoreSections, searchProcedures, pdfPage, withContacts, contactInsertions,
+  flowChartGuidance
 } from '../procedures.js';
 import { createVoiceSettings } from '../speech.js';
 
@@ -101,8 +102,8 @@ function enrich(text) {
   return nodes;
 }
 
-function stepList(steps) {
-  return h('ol', { class: 'proc-steps' }, steps.map(s => h('li', {}, enrich(s))));
+function stepList(steps, renderStep = enrich) {
+  return h('ol', { class: 'proc-steps' }, steps.map(s => h('li', {}, renderStep(s))));
 }
 
 function renderProcedure(view, id) {
@@ -181,9 +182,9 @@ function renderFlowChart(view) {
     h('section', { class: 'card proc-boat' }, [
       h('h3', {}, '🚨 Grave & imminent danger?'),
       h('p', { class: 'hint' }, fc.emergency.when),
-      stepList(fc.emergency.steps),
+      stepList(fc.emergency.steps, flowChartGuidance),
       h('div', { class: 'cat-head' }, 'Then, for your situation'),
-      h('ul', { class: 'proc-notes' }, fc.emergency.scenarioNotes.map(n => h('li', {}, enrich(n))))
+      h('ul', { class: 'proc-notes' }, fc.emergency.scenarioNotes.map(n => h('li', {}, flowChartGuidance(n))))
     ]),
     h('section', { class: 'card' }, [
       h('h3', {}, '⚠️ Not an emergency?'),
@@ -191,7 +192,7 @@ function renderFlowChart(view) {
       ...fc.nonEmergency.map(n => h('a', { class: 'listrow', href: '#/procedures/' + n.procId }, [
         h('span', { class: 'body' }, [
           h('span', { class: 't' }, [n.problem, h('span', { class: 'chip', style: 'margin-left:8px' }, 'pg ' + n.page)]),
-          h('span', { class: 'd' }, enrich(n.guidance))
+          h('span', { class: 'd' }, flowChartGuidance(n.guidance))
         ]),
         h('span', { class: 'chev' }, '›')
       ]))
