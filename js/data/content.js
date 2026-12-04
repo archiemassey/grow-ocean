@@ -3,6 +3,7 @@
    what appears in the app. Everything lives on the device, so it all works offline. */
 
 import { WATERMAKER_ARTICLES } from './watermaker-guide.js';
+import { GARMIN_ARTICLES } from './garmin-guides.js';
 
 export const CONTENT = {
   meta: {
@@ -13,6 +14,7 @@ export const CONTENT = {
   /* ---------- 1. QUICK-ACCESS WIKI (Type: Document) ---------- */
   wiki: [
     ...WATERMAKER_ARTICLES,
+    ...GARMIN_ARTICLES,
     {
       id: 'mob', title: 'Man Overboard (MOB)', category: 'Safety', priority: 1, voice: true,
       summary: 'Two crew. One person overboard. One rescuer aboard.',

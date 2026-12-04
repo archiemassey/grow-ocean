@@ -5,7 +5,7 @@
    internet at all (essential mid-Atlantic). Release bumps must also update the
    index.html app-release marker and updates.js APP_RELEASE (see README). */
 
-const CACHE_VERSION = 'grow-ocean-v33';
+const CACHE_VERSION = 'grow-ocean-v34';
 const APP_SHELL = [
   './',
   './index.html',
@@ -39,6 +39,7 @@ const APP_SHELL = [
   './js/procedures.js',
   './js/data/content.js',
   './js/data/watermaker-guide.js',
+  './js/data/garmin-guides.js',
   './js/data/encouragement.js',
   './js/data/entertainment-pack.json',
   './js/data/entertainment-base.json',
@@ -50,6 +51,8 @@ const APP_SHELL = [
   './references/race-rules-wtr-atlantic-2025-v1.0.pdf',
   './references/wtr-atlantic-2026-crisis-operations-plan.pdf',
   './references/crisis-ops-flow-chart-wtr-2026.pdf',
+  './references/inreach-mini-2-owners-manual.pdf',
+  './references/gps73-owners-manual.pdf',
   './js/views/home.js',
   './js/views/boat.js',
   './js/views/knots.js',

@@ -48,6 +48,10 @@ async function renderArticle(view, id) {
       a.readOnly ? '' : h('button', { class: 'btn small secondary', onclick: () => go('#/wiki/edit/' + a.id) }, '✏️ Edit')
     ]),
     ACTION_CONDITIONS[a.id] ? h('p', { class: 'hint' }, ACTION_CONDITIONS[a.id]) : '',
+    a.manual ? h('div', { class: 'btnrow' }, [
+      h('a', { class: 'btn small secondary', href: a.manual.file, target: '_blank', rel: 'noopener' }, 'Open full manual (offline PDF)'),
+      h('a', { class: 'btn small secondary', href: a.manual.file, download: a.manual.filename }, 'Save manual PDF')
+    ]) : '',
     h('div', { class: 'article card', html: a.body }),
     h('details', { class: 'card' }, [
       h('summary', {}, 'Voice & source'),

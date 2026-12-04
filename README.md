@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v33** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v34** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v33** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v34** in Home's About disclosure and the four Home / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -165,6 +165,24 @@ or invented drinking-water acceptance threshold.
 Pages use the existing crew-edit/export/import system; updates preserve local edits.
 Use **Reset to original** to restore a built-in guide page. Source and open-review records
 are in `docs/safety-review.md`; content is in `js/data/watermaker-guide.js`.
+
+### Garmin device guides (Boat → Quick Wiki → Garmin devices)
+
+Release **v34** adds short, searchable, read-aloud basic guides for the
+**inReach Mini 2** (`#/wiki/inreach-mini-2`) and **GPS 73** (`#/wiki/gps73`).
+Each page has **Open full manual (offline PDF)** and **Save manual PDF** controls.
+Both original Garmin PDFs and the guide text are bundled in the offline download;
+connect on land and wait for **Offline app ready** before leaving. Garmin's external
+source links still need internet. The guides are editable crew notes; editing or
+resetting a guide does not change its PDF or remove the manual controls.
+
+The inReach guide covers activation, messages, tracking, navigation and SOS.
+The GPS 73 guide covers batteries, waypoints, navigation, tracks and MOB.
+**GPS 73 MOB marks a position and starts navigation; it does not transmit a distress alert.**
+The inReach needs activation, an active satellite subscription and a clear sky view
+for satellite communication. Practise normal operation before departure; never send
+a real SOS as a test. Original summaries and manual source metadata are in
+`js/data/garmin-guides.js`; unchanged PDFs are in `references/`.
 
 ### Screen modes: sunlight & night vision
 
@@ -339,7 +357,7 @@ grow-ocean-app/
 │  ├─ data/entertainment-pack.json  Versioned built-in entertainment with provenance
 │  ├─ data/rules-data.js      Page-exact text and SHA-256 of the original PDF
 │  └─ views/                  One file per screen: home, wiki, reminders, checklists, log, entertain, feedback
-├─ references/                Original crew-provided rules PDF (unchanged)
+├─ references/                Original rules, crisis procedures and Garmin manual PDFs (unchanged)
 ├─ docs/safety-review.md       Repository-only review record; not shipped in the offline app
 ├─ tools/                     Static build, content validation and manual PDF extraction
 └─ icons/                     App icons (192, 512, maskable)

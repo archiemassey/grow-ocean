@@ -5,6 +5,7 @@ import { createHash } from 'node:crypto';
 import vm from 'node:vm';
 import { RULES_DOCUMENT, RULES_ARTICLES } from '../js/rules.js';
 import { CONTENT } from '../js/data/content.js';
+import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 
 const root = new URL('../', import.meta.url);
 
@@ -45,6 +46,16 @@ test('every runtime JS module under js/ is precached, so no screen 503s offline'
     .map(f => './js/' + String(f).split('\\').join('/'))
     .filter(f => f.endsWith('.js'));
   for (const module of modules) assert.ok(entries.has(module), 'not precached for offline: ' + module);
+});
+
+test('both complete Garmin manuals are bundled unchanged and precached with their guides', async () => {
+  const sw = await readFile(new URL('service-worker.js', root), 'utf8');
+  for (const article of GARMIN_ARTICLES) {
+    const pdf = await readFile(new URL(article.manual.file, root));
+    assert.equal(pdf.subarray(0, 5).toString(), '%PDF-');
+    assert.equal(createHash('sha256').update(pdf).digest('hex'), article.manual.sha256);
+    assert.ok(sw.includes(`'./${article.manual.file}'`));
+  }
 });
 
 test('Boat opens the bundled water maker guide without a new route or network request', async () => {

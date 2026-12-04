@@ -68,3 +68,19 @@ test('saved Stargazing and procedure prose is spoken and displayed unchanged, no
     assert.equal(ui.nodes.find(node => node.class === 'article card').html, article.body);
   }
 });
+
+test('Garmin readers expose each full offline PDF separately from the editable guide', async () => {
+  const guides = CONTENT.wiki.filter(article => article.manual);
+  assert.equal(guides.length, 2);
+  for (const article of guides) {
+    for (const body of [article.body, '<p>Our edited guide.</p>']) {
+      const { nodes } = await reader({ ...article, body });
+      const open = nodes.find(node => node.text === 'Open full manual (offline PDF)');
+      const save = nodes.find(node => node.text === 'Save manual PDF');
+      assert.equal(open?.href, article.manual.file);
+      assert.equal(save?.href, article.manual.file);
+      assert.equal(save?.download, article.manual.filename);
+      assert.equal(nodes.find(node => node.class === 'article card').html, body);
+    }
+  }
+});
