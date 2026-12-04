@@ -101,6 +101,7 @@ body{
 .tab.active .ico{transform:translateY(-1px)}
 .tab.active{background:var(--foam);box-shadow:inset 0 3px var(--link)}
 .tab:last-child{flex:1.5}
+@media (max-width:360px){.tab:last-child{font-size:10px}}
 .shift-strip{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:center;
   min-height:44px;padding:calc(8px + env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));
   background:var(--card);border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none;
@@ -317,6 +318,14 @@ body{
 }
 
 /* Wiki article */
+.reader-actions{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0 10px}
+.reader-control{display:inline-flex;align-items:center;justify-content:center;min-height:32px;
+  padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:transparent;
+  color:var(--link);font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.reader-details{background:transparent;box-shadow:none;padding:10px 12px}
+.reader-details>summary{font-size:13px;color:var(--muted)}
+.reader-details .ref{font-size:13px;overflow-wrap:anywhere}
+@media (pointer:coarse){.reader-control,.reader-details>summary{min-height:44px}}
 .article p{margin:.5em 0}
 .article ol,.article ul{padding-left:22px;margin:.4em 0}
 .article li{margin:.3em 0}

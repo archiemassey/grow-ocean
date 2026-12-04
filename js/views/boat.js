@@ -47,12 +47,8 @@ export function renderBoat(view) {
     ]))
   ]);
   view.append(
-    group('Knowledge & references', [
-      ['#/wiki', 'Quick Wiki', 'Search safety, equipment and how-to guides'],
-      ['#/wiki/watermaker', 'Water maker guide', 'ZEN 30 daily use, faults, filters and rowing guidance'],
+    group('On-watch tools', [
       ['#/knots', 'Knot guide', 'Fourteen animated knots with steps and storyboards'],
-      ['#/procedures', 'Emergency procedures', 'Official Crisis Ops · offline · rower actions first'],
-      ['#/wiki/official-rules', 'Official race rules', 'Atlantic 2025 v1.0 · offline reference'],
       ['#/stars', 'Star guide', 'The live night sky over the boat — a little perspective on watch']
     ]),
     group('Boat routines', [
@@ -63,10 +59,8 @@ export function renderBoat(view) {
       ['#/breathe', 'Breath work & recovery', 'Guided 4:6 slow-breathing to unwind on rest shifts']
     ]),
     group('Practical links', [
-      ['#/log/journal', 'Voice journal', 'Record a message home'],
       ['#/shortcuts', 'Siri setup', 'Set up spoken shortcuts before departure'],
-      ['#/feedback', 'App feedback', 'Save ideas and issues on this device'],
-      ['#/entertain/live', 'Prototype race data · MOCK', 'Example values only — not live instruments']
+      ['#/feedback', 'App feedback', 'Save ideas and issues on this device']
     ]),
     screenCard()
   );

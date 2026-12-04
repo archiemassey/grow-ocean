@@ -4,6 +4,7 @@ import { isDeepStrictEqual } from 'node:util';
 import { validatePack } from '../js/entertainment.js';
 import { RULES_DOCUMENT } from '../js/rules.js';
 import { PROCEDURES_DOCUMENT } from '../js/procedures.js';
+import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 
 const root = new URL('../', import.meta.url);
 const pack = validatePack(JSON.parse(await readFile(new URL('js/data/entertainment-pack.json', root), 'utf8')));
@@ -21,4 +22,9 @@ for (const doc of [PROCEDURES_DOCUMENT.plan, PROCEDURES_DOCUMENT.flowChart]) {
     throw new Error(`Official procedure PDF changed (${doc.file}). Re-run tools/extract-procedures.py before publishing.`);
 }
 const procCount = PROCEDURES_DOCUMENT.plan.procedures.length;
+for (const { manual } of GARMIN_ARTICLES) {
+  const file = await readFile(new URL(manual.file, root));
+  if (createHash('sha256').update(file).digest('hex') !== manual.sha256)
+    throw new Error(`Garmin manual changed (${manual.file}). Review the guide and update its source record before publishing.`);
+}
 console.log(`Validated ${pack.items.length} entertainment items, ${RULES_DOCUMENT.pages.length} rules pages and ${procCount} official procedures.`);

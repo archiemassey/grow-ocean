@@ -73,6 +73,28 @@ Public reference checks alone do not close them.
 | Event reminders | Manual prompts only; no boat sensors are connected. Do not infer automatic incident detection from the UI. |
 | Water maker (v29) | Crew selected the Call Summary as primary rowing guidance, with compatible manual gap-filling. Confirm installed voltage, positively identified reset controls, emergency-set compatibility, exact preservative product/dose and drinking-water acceptance protocol. Source selection is not equipment-specific review or technical approval. |
 
+## Garmin device source record - 3 December 2026
+
+The two guides in `js/data/garmin-guides.js` are original short summaries.
+Both full manufacturer PDFs are bundled unchanged, with source URLs and SHA-256
+hashes in the module; the build checks those hashes.
+
+- inReach Mini 2: Garmin Owner's Manual, October 2026 v8, 28 PDF pages.
+  Setup/test: pp.4-7 and 13; messages: pp.7-8; tracking/SOS/cancellation: pp.10-12;
+  waypoint navigation and TracBack: pp.14-16. The guide distinguishes stopping
+  navigation or tracking from cancelling SOS and retains subscription, sky-view
+  and emergency-response cancellation-confirmation requirements.
+- GPS 73: the supplied EN-PH PDF has 16 pages and restricts text copying.
+  It was not decrypted or text-extracted. Guide workflows were checked against
+  Garmin's public EN-SG HTML manual, not inferred from other Garmin models.
+  The PDF publication revision/date and matching physical page references were
+  not verified. The app discloses this edition difference. No unverified
+  GPS-73-specific TracBack command is supplied.
+- GPS 73 MOB is position marking/navigation, not distress transmission.
+  Neither guide supplies a boat recovery sequence, promises safe routing or
+  replaces the boat's emergency plan. Actual firmware, contacts, subscription,
+  battery setup and crew training still require equipment-specific checks.
+
 ## Water maker source record - 11 November 2026
 
 The five v29 Wiki pages in `js/data/watermaker-guide.js` are original factual summaries,

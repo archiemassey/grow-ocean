@@ -7,6 +7,7 @@ import { RULES_ARTICLES } from '../js/rules.js';
 import { ACTION_CONDITIONS } from '../js/safety.js';
 import { getArticle, getEditable, saveArticle, exportWiki, importWiki, resetArticle } from '../js/wikiStore.js';
 import { WATERMAKER_ARTICLES } from '../js/data/watermaker-guide.js';
+import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 
 // Only entity decoding is needed by the store's plain-text editor conversion.
 globalThis.document = { createElement: () => ({
@@ -122,6 +123,27 @@ test('water maker gives direct instructions without editorial source commentary'
   for (const article of WATERMAKER_ARTICLES) {
     const text = [article.title, article.summary, article.body].join(' ');
     assert.doesNotMatch(text, /call summary|the call\b|transcript|primary source|source order|for traceability|crew has selected|summary appears/i);
+  }
+});
+
+test('Garmin guides resolve through the editable wiki and retain their manuals after edits', async () => {
+  for (const base of GARMIN_ARTICLES) {
+    const original = await getArticle(base.id);
+    assert.equal(original.body, base.body);
+    assert.ok(await getEditable(base.id));
+    await saveArticle(base.id, {
+      title: 'Our device notes', summary: 'Crew setup', category: base.category,
+      body: 'Our saved contacts and settings.'
+    });
+    const edited = await getArticle(base.id);
+    assert.match(edited.body, /Our saved contacts/);
+    assert.deepEqual(edited.manual, base.manual);
+    const exported = await exportWiki();
+    await resetArticle(base.id);
+    await importWiki(exported);
+    assert.match((await getArticle(base.id)).body, /Our saved contacts/);
+    await resetArticle(base.id);
+    assert.equal((await getArticle(base.id)).body, base.body);
   }
 });
 
