@@ -18,8 +18,12 @@ closed** — because they're scheduled with the phone's own operating system ins
   - **Web:** falls back to web notifications + the in-app 30-second checker (only fires while open).
 - **`js/reminders.js`** schedules a **rolling window** of upcoming occurrences per enabled
   reminder (`NATIVE_WINDOW_H = 24h`, `MAX_PER = 4`) and **re-tops-up on every app `resume`**.
-  This handles iOS's ~64 pending-notification limit: a handful of reminders × 4 stays well under it,
-  and the queue refills whenever the app is reopened (e.g. at each shift change).
+  Built-in edits, personal reminders and deletions use the same scheduler. Upcoming
+  deadlines (including snoozes) are preserved on resume, rather than restarting the interval.
+  The queue refills whenever the app is reopened (e.g. at each shift change).
+  A shared budget of 60 pending notifications stays below iOS's ~64 limit; each active
+  reminder gets up to four occurrences, reduced as the number of active reminders grows.
+  The native app permits at most 60 active reminders and reports scheduling failures in Reminders.
 - **`tools/build-www.mjs`** copies the static web app into **`www/`** (Capacitor's `webDir`).
   The canonical source stays at the project root.
 
@@ -100,8 +104,9 @@ Then re-run from Android Studio / Xcode.
 ## Tuning the schedule
 In `js/reminders.js`:
 - `NATIVE_WINDOW_H` — how many hours ahead to pre-schedule (default 24).
-- `MAX_PER` — max pending notifications per reminder (default 4). Keep
-  `MAX_PER × (enabled reminders) < ~64` for iOS.
+- `MAX_PER` — max pending notifications per reminder (default 4).
+- `NATIVE_LIMIT` (exported by `js/notify.js`) — shared pending-notification budget and maximum active native reminders
+  (default 60). The scheduler reduces the per-reminder allocation to fit this budget.
 
 ## Notes
 - `npm audit` reports vulnerabilities in Capacitor CLI build-time dependencies (not shipped in
