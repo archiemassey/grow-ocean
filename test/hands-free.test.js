@@ -443,5 +443,68 @@ test('speech adapter resolves only on utterance end and cancels cleanly on abort
   await timers.tick(120000);
   await stalled;
   assert.equal(timers.size, 0);
-  assert.ok(cancelled >= 4);
+  assert.equal(cancelled, 3, 'cancel only on abort, error or timeout, not before each utterance');
+});
+
+test('iPhone speech primer finishes before audible speech without cancelling the unlock', async () => {
+  const timers = clock(), utterances = [];
+  let cancels = 0, resumes = 0, starts = 0;
+  const session = { type: 'auto' };
+  const synthesis = {
+    paused: true,
+    speak: value => utterances.push(value),
+    cancel() { cancels++; },
+    resume() { resumes++; this.paused = false; }
+  };
+  const reader = createSpeechReader({
+    timers, audioSession: session, synthesis,
+    Utterance: class { constructor(text) { this.text = text; } }
+  });
+  reader.prime();
+  assert.equal(utterances.length, 1, 'primer speaks inside the original tap');
+  assert.equal(utterances[0].text, 'Ready.');
+  assert.equal(utterances[0].volume, 0);
+  assert.equal(session.type, 'playback');
+  assert.equal(resumes, 1);
+  const controller = new AbortController();
+  const result = reader.say('A joke', controller.signal, () => starts++);
+  await flush();
+  assert.equal(utterances.length, 1, 'do not cancel or overtake a pending primer');
+  utterances[0].onend();
+  await flush();
+  assert.equal(utterances.length, 2);
+  assert.equal(utterances[1].volume, 1, 'the real prompt is explicitly audible');
+  assert.equal(cancels, 0);
+  assert.equal(starts, 0, 'queued speech is not reported as already reading');
+  utterances[1].onstart();
+  assert.equal(starts, 1);
+  utterances[1].onend();
+  await result;
+  assert.equal(session.type, 'auto', 'restore routing for later microphone use');
+  assert.equal(timers.size, 0);
+});
+
+test('failed or cancelled iPhone priming does not enqueue a stale audible prompt', async () => {
+  const timers = clock(), utterances = [];
+  const reader = createSpeechReader({
+    timers, Utterance: class { constructor(text) { this.text = text; } },
+    synthesis: { speak: value => utterances.push(value), cancel() {} }
+  });
+  reader.prime();
+  const first = reader.say('Must not play', new AbortController().signal);
+  const failed = assert.rejects(first, /not-allowed/);
+  utterances[0].onerror({ error: 'not-allowed' });
+  await failed;
+  assert.equal(utterances.length, 1);
+  reader.prime();
+  const controller = new AbortController();
+  const second = reader.say('Left the page', controller.signal);
+  const aborted = assert.rejects(second, { name: 'AbortError' });
+  const staleEnd = utterances[1].onend;
+  controller.abort();
+  assert.equal(timers.size, 0, 'leaving during the primer clears its watchdog immediately');
+  staleEnd();
+  await aborted;
+  assert.equal(utterances.length, 2);
+  assert.equal(timers.size, 0);
 });

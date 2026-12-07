@@ -8,29 +8,21 @@ const cancelled = () => Object.assign(new Error('Playback cancelled'), { name: '
 export function createSpeechReader({
   synthesis = globalThis.speechSynthesis,
   Utterance = globalThis.SpeechSynthesisUtterance,
-  timers = globalThis
+  timers = globalThis,
+  audioSession = globalThis.navigator?.audioSession
 } = {}) {
-  return {
-    available: !!(synthesis && Utterance),
-    /* iOS Safari only grants speech if the FIRST speak() is synchronous inside a real
-       user gesture. The hands-free player's async draw loses that gesture, so we prime
-       a silent utterance directly on the tap/change event. Deliberately skips
-       configureVoice (which throws if no voice is loaded yet) — this is best-effort. */
-    prime() {
-      if (!synthesis || !Utterance) return;
-      try {
-        synthesis.cancel();
-        const u = new Utterance(' ');
-        u.volume = 0;
-        synthesis.speak(u);
-      } catch { /* ignore — real playback will surface any genuine failure */ }
-    },
-    say(text, signal) {
+  let priming = null, primerController = null;
+  const activeUtterances = new Set();
+  function say(text, signal, volume = 1, onStart = () => {}) {
       return new Promise((resolve, reject) => {
         if (!synthesis || !Utterance) { reject(new Error('Speech is unavailable')); return; }
         if (signal.aborted) { reject(cancelled()); return; }
         const utterance = new Utterance(text);
         configureVoice(utterance, synthesis);
+        utterance.volume = volume;
+        const previousType = audioSession?.type;
+        if (audioSession) audioSession.type = 'playback';
+        activeUtterances.add(utterance);
         let finished = false, timeout;
         function finish(error, stop = false) {
           if (finished) return;
@@ -39,6 +31,8 @@ export function createSpeechReader({
           signal.removeEventListener('abort', abort);
           utterance.onstart = utterance.onend = utterance.onerror = null;
           if (stop) synthesis.cancel();
+          activeUtterances.delete(utterance);
+          if (audioSession?.type === 'playback') audioSession.type = previousType;
           if (error) reject(error); else resolve();
         }
         const abort = () => finish(cancelled(), true);
@@ -46,6 +40,7 @@ export function createSpeechReader({
         utterance.onerror = event => finish(new Error('Speech failed: ' + event.error), true);
         utterance.onstart = () => {
           if (finished) return;
+          onStart();
           timers.clearTimeout(timeout);
           // Long Wiki articles need more time than short entertainment prompts.
           const words = text.trim().split(/\s+/).length;
@@ -54,8 +49,40 @@ export function createSpeechReader({
         };
         signal.addEventListener('abort', abort, { once: true });
         timeout = timers.setTimeout(() => finish(new Error('Speech did not finish starting'), true), 6000);
-        try { synthesis.cancel(); synthesis.speak(utterance); }
+        try {
+          if (synthesis.paused) synthesis.resume();
+          synthesis.speak(utterance);
+        }
         catch (error) { finish(error, true); }
+      });
+  }
+  return {
+    available: !!(synthesis && Utterance),
+    prime() {
+      // Wait for the gesture's real utterance to finish; cancelling a queued,
+      // whitespace-only primer can leave Safari speech locked.
+      primerController?.abort();
+      primerController = new AbortController();
+      priming = say('Ready.', primerController.signal, 0).then(() => null, error => error);
+    },
+    cancelPrime() {
+      primerController?.abort();
+      primerController = null;
+      priming = null;
+    },
+    say(text, signal, onStart) {
+      const ready = priming, primer = primerController;
+      priming = null;
+      if (!ready) return say(text, signal, 1, onStart);
+      const abort = () => primer.abort();
+      signal.addEventListener('abort', abort, { once: true });
+      if (signal.aborted) abort();
+      return ready.then(error => {
+        signal.removeEventListener('abort', abort);
+        if (primerController === primer) primerController = null;
+        if (signal.aborted) throw cancelled();
+        if (error) throw error;
+        return say(text, signal, 1, onStart);
       });
     }
   };
@@ -108,11 +135,13 @@ export function createHandsFreePlayer({
     if (!options.audio) return;
     try {
       if (!speech.available) throw new Error('Speech unavailable');
-      await speech.say(text, signal);
+      await speech.say(text, signal, () => {
+        if (!signal.aborted) report('Reading aloud…');
+      });
     } catch (error) {
       if (error.name === 'AbortError' || signal.aborted) throw cancelled();
       options.audio = false;
-      audioWarning = 'Audio unavailable — continuing on screen. ';
+      audioWarning = `Audio unavailable (${error.message}) — continuing on screen. `;
       report('The answer will still appear.');
     }
   }
@@ -136,7 +165,7 @@ export function createHandsFreePlayer({
         } else if (phase === 'prompt') {
           if (!current) { stop('All items seen. Stopped; reset manually only when you want repeats.'); return; }
           onItem(current);
-          report(options.audio ? 'Reading aloud…' : 'Read the prompt on screen.');
+          report(options.audio ? 'Starting audio…' : 'Read the prompt on screen.');
           await read([current.prompt, current.instructions].filter(Boolean).join('. '), signal);
           if (!active(token)) return;
           phase = current.canReveal ? 'think' : current.answer ? 'answer' : 'gap';
@@ -147,7 +176,7 @@ export function createHandsFreePlayer({
           onItem(current);
           phase = 'answer';
         } else if (phase === 'answer') {
-          report(options.audio ? 'Reading the answer…' : 'Answer shown.');
+          report(options.audio ? 'Starting answer audio…' : 'Answer shown.');
           await read(current.answer, signal);
           if (!active(token)) return;
           phase = 'gap';

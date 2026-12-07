@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v48** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v49** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v48** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v49** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -630,12 +630,24 @@ controls when the countdown starts.
   downloaded voice. This is **foreground-only**, not reliable locked-screen PWA audio.
   Test the actual phone and voice in aeroplane mode before departure.
 - **iOS audio-unlock fix.** iPhone Safari only grants speech synthesis from inside a direct
-  user gesture. gROW now **primes** the voice synchronously (a silent utterance via
-  `createSpeechReader.prime()`) on the Next tap (v48), Start/Auto tap and audio settings
-  change, *before* asynchronous work runs. Next previously missed this unlock, which
-  could leave Safari playback blocked after its IndexedDB draw. Next does not prime
-  speech when Read aloud is off. Other voice or browser failures still fall back to
-  on-screen text; verify playback on the actual iPhone.
+  user gesture. In **v49**, Next stops old speech **before** priming, then lets the
+  muted, non-empty primer finish before queuing the audible prompt. Earlier code
+  immediately cancelled its own primer; adding it to Next in v48 was not sufficient.
+  The shared speech adapter no longer cancels immediately before every utterance,
+  resumes a paused engine, and explicitly uses full utterance volume. Where supported,
+  it requests a playback audio session and restores the previous type on completion
+  so later microphone use is not forced into playback mode.
+  Next does not prime when Read aloud is off. **Test voice** in playback settings
+  starts real speech directly from its tap without an IndexedDB draw or silent primer.
+  Playback distinguishes starting from a device-reported speech start, and failures
+  include the browser's reason instead of only "Audio unavailable". Neither a start
+  nor completion event proves sound was audible; verify on the actual iPhone.
+- **White noise (v49)** uses a locally generated looping WAV through an HTML audio
+  element, the same playback API as Journal recordings. It no longer depends on a
+  suspended or separately muted Web Audio context or on first playing a voice note.
+  It remains offline; no audio is uploaded or streamed. Playback failures are shown,
+  and leaving/hiding the page stops playback. Use the phone's volume controls on
+  iPhone, where programmatic media volume is limited.
 
 v9 fixes pale critical callouts against near-white dark-mode text (the apparent “white
 blobs” on MOB/Wiki/Checklists), gives toasts a stable navy/white contrast pair, and ensures

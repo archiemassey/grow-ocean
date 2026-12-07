@@ -11,35 +11,65 @@ import { HANDS_FREE_CATEGORIES, createHandsFreePlayer, createSpeechReader } from
 import { createVoiceSettings, readPreference, savePreference } from '../speech.js';
 
 /* ---- functional offline white-noise generator ---- */
+function noiseWav() {
+  const rate = 22050, samples = rate * 2;
+  const bytes = new ArrayBuffer(44 + samples * 2);
+  const data = new DataView(bytes);
+  const text = (offset, value) => [...value].forEach((letter, i) => data.setUint8(offset + i, letter.charCodeAt(0)));
+  text(0, 'RIFF'); data.setUint32(4, bytes.byteLength - 8, true);
+  text(8, 'WAVE'); text(12, 'fmt '); data.setUint32(16, 16, true);
+  data.setUint16(20, 1, true); data.setUint16(22, 1, true);
+  data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
+  data.setUint16(32, 2, true); data.setUint16(34, 16, true);
+  text(36, 'data'); data.setUint32(40, samples * 2, true);
+  let last = 0;
+  for (let i = 0; i < samples; i++) {
+    last = (last + 0.02 * (Math.random() * 2 - 1)) / 1.02;
+    data.setInt16(44 + i * 2, Math.round(Math.max(-1, Math.min(1, last * 3.5 * 0.4)) * 32767), true);
+  }
+  return new Blob([bytes], { type: 'audio/wav' });
+}
+
 function noisePlayer() {
-  let ctx = null, src = null, gain = null, playing = false;
+  let url = null, playing = false, disposed = false, generation = 0;
+  const audio = h('audio', { loop: true, hidden: true, playsinline: '' });
   const label = h('div', { class: 'hint' }, 'Calming noise for the cabin — works offline.');
   const btn = h('button', { class: 'btn', onclick: toggle }, '▶ Play white noise');
   const vol = h('input', { type: 'range', min: '0', max: '100', value: '40', 'aria-label': 'Volume' });
-  vol.addEventListener('input', () => { if (gain) gain.gain.value = vol.value / 100 * 0.4; });
+  vol.addEventListener('input', () => { audio.volume = vol.value / 100; });
 
-  function toggle() {
+  async function toggle() {
+    if (disposed) return;
     if (playing) { stop(); return; }
-    ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
-    const bufferSize = 2 * ctx.sampleRate;
-    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-    const out = buffer.getChannelData(0);
-    let last = 0;
-    for (let i = 0; i < bufferSize; i++) { // brown-ish noise (softer than pure white)
-      const white = Math.random() * 2 - 1; out[i] = (last + 0.02 * white) / 1.02; last = out[i]; out[i] *= 3.5;
+    const token = ++generation;
+    playing = true;
+    btn.textContent = '⏹ Stop';
+    try {
+      if (!url) { url = URL.createObjectURL(noiseWav()); audio.src = url; }
+      audio.volume = vol.value / 100;
+      // Use the same media playback path as Journal recordings, not iOS's
+      // separately muted/suspended Web Audio context.
+      await audio.play();
+      if (token !== generation || disposed) return;
+      label.textContent = 'Playing calming noise. Use the phone volume controls on iPhone.';
+    } catch (error) {
+      if (token !== generation || disposed) return;
+      stop();
+      label.textContent = 'White noise could not start: ' + error.message;
+      toast(label.textContent);
     }
-    src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
-    gain = ctx.createGain(); gain.gain.value = vol.value / 100 * 0.4;
-    src.connect(gain); gain.connect(ctx.destination); src.start();
-    playing = true; btn.textContent = '⏹ Stop';
   }
   function stop() {
-    if (src) { src.stop(); src.disconnect(); src = null; }
-    if (ctx) { ctx.close().catch(() => {}); ctx = null; }
+    generation++;
+    audio.pause();
     playing = false; btn.textContent = '▶ Play white noise';
+    label.textContent = 'Calming noise for the cabin — works offline.';
   }
   function disposeNoise() {
+    disposed = true;
     stop();
+    audio.removeAttribute('src'); audio.load();
+    if (url) { URL.revokeObjectURL(url); url = null; }
     window.removeEventListener('hashchange', disposeNoise);
     window.removeEventListener('emergencyopen', disposeNoise);
     window.removeEventListener('pagehide', stop);
@@ -50,7 +80,7 @@ function noisePlayer() {
   window.addEventListener('emergencyopen', disposeNoise);
   window.addEventListener('pagehide', stop);
   document.addEventListener('visibilitychange', hideNoise);
-  return h('div', { class: 'card' }, [h('h3', {}, '🌊 White noise / Calm'), label, btn, h('label', { class: 'field' }, 'Volume'), vol]);
+  return h('div', { class: 'card' }, [h('h3', {}, '🌊 White noise / Calm'), audio, label, btn, h('label', { class: 'field' }, 'Volume'), vol]);
 }
 
 async function gamesCard(signal) {
@@ -88,8 +118,7 @@ async function gamesCard(signal) {
     const next = h('button', { class: 'btn secondary', 'aria-label': 'Next unseen item',
       onclick: () => {
         if (busy || disposed || document.hidden) return;
-        if (audio.checked) speech.prime();
-        return act(() => deck.next({ freshOnly: true }), true);
+        return act(() => deck.next({ freshOnly: true }), true, true);
       } }, 'Next');
     const reset = h('button', { class: 'btn ghost', onclick: () => {
       if (window.confirm(deck.snapshot().category === 'jokes'
@@ -97,7 +126,7 @@ async function gamesCard(signal) {
         : 'Start a new cycle for this category? Previously seen items may repeat.'))
         act(() => deck.reset());
     } }, 'Reset this category');
-    let busy = false, disposed = false, lifecycle = 0;
+    let busy = false, disposed = false, lifecycle = 0, voiceTest = null;
     const speech = createSpeechReader();
     const audio = h('input', { type: 'checkbox', checked: readPreference('grow-ocean-audio', true) });
     const pace = h('select', { id: 'hands-free-pace', 'aria-label': 'Hands-free timing' }, [
@@ -111,8 +140,12 @@ async function gamesCard(signal) {
     const settings = (auto = false, read = true) => ({ auto, audio: read && audio.checked, pace: pace.value });
     const start = h('button', { id: 'hands-free-toggle', class: 'btn', 'aria-pressed': 'false', onclick: () => {
       if (busy || disposed || document.hidden) return;
-      speech.prime(); // iOS: unlock speech on this real tap before the async draw.
-      if (player.snapshot().mode !== 'running') stopSpeaking();
+      if (player.snapshot().mode !== 'running') {
+        voiceTest?.abort();
+        speech.cancelPrime();
+        stopSpeaking();
+        if (audio.checked) speech.prime();
+      }
       player.setAuto(!player.snapshot().auto, settings());
     } }, 'Auto Off');
     const player = createHandsFreePlayer({
@@ -128,6 +161,8 @@ async function gamesCard(signal) {
     const voiceSettings = createVoiceSettings(h, changeSettings);
     function dispose() {
       disposed = true; lifecycle++;
+      voiceTest?.abort();
+      speech.cancelPrime();
       player.stop(); stopSpeaking();
       voiceSettings.dispose();
       document.removeEventListener('visibilitychange', visibility);
@@ -140,6 +175,8 @@ async function gamesCard(signal) {
     async function visibility() {
       if (document.hidden) {
         lifecycle++;
+        voiceTest?.abort();
+        speech.cancelPrime();
         player.stop('Paused while away. Auto is off.');
         stopSpeaking();
       } else {
@@ -150,6 +187,8 @@ async function gamesCard(signal) {
     }
     function pagehide() {
       lifecycle++;
+      voiceTest?.abort();
+      speech.cancelPrime();
       player.stop('Paused while away. Auto is off.');
       stopSpeaking();
     }
@@ -161,10 +200,27 @@ async function gamesCard(signal) {
     window.addEventListener('emergencyopen', dispose);
     window.addEventListener('pagehide', pagehide);
     window.addEventListener('pageshow', visibility);
+    async function testVoice() {
+      if (busy || disposed || document.hidden) return;
+      voiceTest?.abort();
+      speech.cancelPrime();
+      player.stop(); stopSpeaking();
+      const controller = new AbortController();
+      voiceTest = controller;
+      playbackStatus.textContent = 'Starting voice test…';
+      try {
+        await createSpeechReader().say('This is the gROW Ocean voice test.', controller.signal, () => {
+          if (!disposed && !controller.signal.aborted) playbackStatus.textContent = 'Voice test started by the device.';
+        });
+        if (!disposed && !controller.signal.aborted) playbackStatus.textContent = 'Voice test finished.';
+      } catch (error) {
+        if (!disposed && !controller.signal.aborted)
+          playbackStatus.textContent = 'Voice test failed: ' + error.message;
+      }
+    }
     function changeSettings() {
       savePreference('grow-ocean-audio', audio.checked);
       savePreference('grow-ocean-pace', pace.value);
-      if (audio.checked) speech.prime(); // iOS: unlock speech on the toggle gesture.
       return act(async () => deck.snapshot());
     }
     pace.addEventListener('change', changeSettings);
@@ -202,13 +258,16 @@ async function gamesCard(signal) {
       start.textContent = playback.auto ? 'Auto On' : 'Auto Off';
       start.setAttribute('aria-pressed', String(playback.auto));
     }
-    async function act(action, continueAuto = false) {
+    async function act(action, continueAuto = false, unlockAudio = false) {
       if (busy || disposed || document.hidden) return;
       const auto = continueAuto && player.snapshot().auto;
       const token = lifecycle;
       busy = true;
+      voiceTest?.abort();
       player.stop();
+      speech.cancelPrime();
       stopSpeaking();
+      if (unlockAudio && audio.checked) speech.prime();
       answer.hidden = true;
       source.textContent = '';
       [selector, jokeSelector, next, start, reset].forEach(control => control.disabled = true);
@@ -255,6 +314,7 @@ async function gamesCard(signal) {
         h('summary', {}, 'Playback settings, progress & source'),
         h('label', { class: 'field player-audio' }, [audio, ' Read aloud after Next / Auto']),
         voiceSettings.element,
+        h('button', { class: 'btn secondary', onclick: testVoice }, 'Test voice'),
         h('label', { class: 'field', for: 'hands-free-pace' }, 'Thinking / next-item pauses'), pace,
         h('p', { class: 'hint' }, 'Answers appear automatically, even with Auto off. Normal pauses: jokes 3s, trivia 10s, conversation/choices 20s; 3s after an answer. Auto moves on after reading finishes. Next skips ahead and keeps Auto going. Games, challenges and 2027 Question stay at your pace.'),
         h('p', { class: 'hint' }, 'Leaving or locking the screen stops speech and turns Auto off. Returning shows answers silently; tap Next or Auto to read aloud again. Changing category, joke type, voice or timing also turns Auto off. Audio trouble falls back to on-screen answers.'),

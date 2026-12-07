@@ -10,6 +10,89 @@ const source = await readFile(new URL('../js/views/entertain.js', import.meta.ur
 const renderSource = source.slice(source.indexOf('export async function renderEntertain'))
   .replace('export async function', 'async function');
 
+function noiseHarness(play = () => Promise.resolve()) {
+  const nodes = [], blobs = [], revoked = [], alerts = [];
+  const window = new EventTarget();
+  const document = Object.assign(new EventTarget(), { hidden: false });
+  let plays = 0, pauses = 0;
+  const render = runInNewContext(source.slice(source.indexOf('function noiseWav()'), source.indexOf('async function gamesCard(')) + '\nnoisePlayer;', {
+    Blob, URL: {
+      createObjectURL(blob) { blobs.push(blob); return 'blob:noise-' + blobs.length; },
+      revokeObjectURL(url) { revoked.push(url); }
+    },
+    window, document, toast: message => alerts.push(message),
+    h(tag, attrs = {}, children = []) {
+      const node = {
+        tag, ...attrs, textContent: typeof children === 'string' ? children : '', events: {},
+        addEventListener(name, fn) { this.events[name] = fn; },
+        play() { plays++; return play(); }, pause() { pauses++; },
+        removeAttribute(name) { delete this[name]; }, load() {}
+      };
+      nodes.push(node); return node;
+    }
+  });
+  render();
+  return { nodes, blobs, revoked, alerts, window, document,
+    button: nodes.find(node => node.tag === 'button'),
+    audio: nodes.find(node => node.tag === 'audio'),
+    plays: () => plays, pauses: () => pauses };
+}
+
+test('white noise uses gesture-started local media like Journal, with valid offline WAV and cleanup', async () => {
+  const h = noiseHarness();
+  const first = h.button.onclick();
+  assert.equal(h.plays(), 1, 'media play happens synchronously inside the tap, without Journal playback');
+  await first;
+  assert.equal(h.audio.loop, true);
+  assert.equal(h.audio.volume, 0.4);
+  assert.equal(h.blobs[0].type, 'audio/wav');
+  const bytes = await h.blobs[0].arrayBuffer();
+  const data = new DataView(bytes);
+  assert.equal(new TextDecoder().decode(bytes.slice(0, 4)), 'RIFF');
+  assert.equal(new TextDecoder().decode(bytes.slice(8, 12)), 'WAVE');
+  assert.equal(data.getUint32(4, true), bytes.byteLength - 8);
+  assert.equal(data.getUint16(22, true), 1);
+  assert.equal(data.getUint16(34, true), 16);
+  assert.equal(data.getUint32(40, true), 22050 * 2 * 2);
+  assert.ok(new Int16Array(bytes, 44).some(sample => sample !== 0), 'generated media is not silent');
+  const volume = h.nodes.find(node => node.type === 'range');
+  volume.value = '70'; volume.events.input();
+  assert.equal(h.audio.volume, 0.7);
+  await h.button.onclick();
+  assert.ok(h.pauses() > 0);
+  await h.button.onclick();
+  assert.equal(h.blobs.length, 1, 'reuse the loop only within this route');
+  h.window.dispatchEvent(new Event('emergencyopen'));
+  assert.deepEqual(h.revoked, ['blob:noise-1']);
+  assert.equal(h.audio.src, undefined);
+  const plays = h.plays();
+  await h.button.onclick();
+  assert.equal(h.plays(), plays, 'disposed controls cannot restart playback');
+  const restarted = noiseHarness();
+  await restarted.button.onclick();
+  assert.equal(restarted.plays(), 1, 'fresh app playback has no prior-recording dependency');
+  restarted.window.dispatchEvent(new Event('hashchange'));
+});
+
+test('white noise reports failed starts and does not restart after hiding during a pending play', async () => {
+  const failed = noiseHarness(() => Promise.reject(new Error('Playback not allowed')));
+  await failed.button.onclick();
+  assert.match(failed.alerts[0], /Playback not allowed/);
+  assert.equal(failed.button.textContent, '▶ Play white noise');
+  failed.window.dispatchEvent(new Event('hashchange'));
+  let finish;
+  const h = noiseHarness(() => new Promise(resolve => { finish = resolve; }));
+  const pending = h.button.onclick();
+  h.document.hidden = true;
+  h.document.dispatchEvent(new Event('visibilitychange'));
+  finish();
+  await pending;
+  assert.equal(h.button.textContent, '▶ Play white noise');
+  assert.ok(h.pauses() > 0);
+  assert.ok(!h.nodes.some(node => node.textContent.startsWith('Playing calming noise.')));
+  h.window.dispatchEvent(new Event('hashchange'));
+});
+
 test('a delayed entertainment response cannot append to a different route', async () => {
   let finish;
   const pending = new Promise(resolve => { finish = resolve; });
@@ -72,6 +155,7 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     };
     const nodes = [], saved = new Map();
     let speechPrimes = 0;
+    const audioCalls = [];
     let timerId = 0;
     const jobs = new Map();
     const timers = {
@@ -104,7 +188,7 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     const render = runInNewContext(gamesSource + '\ngamesCard;', {
       h, CATEGORIES, JOKE_TYPES, createDeck: (content, storage) => createDeck(content, storage, () => 0),
       HANDS_FREE_CATEGORIES, createHandsFreePlayer: options => createHandsFreePlayer({ ...options, timers }),
-      createSpeechReader: () => ({ ...createSpeechReader(), prime() { speechPrimes++; } }),
+      createSpeechReader: () => ({ ...createSpeechReader(), prime() { speechPrimes++; audioCalls.push('prime'); } }),
       createVoiceSettings, readPreference, savePreference,
       db: {
         async getSetting(key, fallback) { return structuredClone(saved.get(key) ?? fallback); },
@@ -115,7 +199,7 @@ test('the category UI distinguishes restored items from Next unseen item and lab
         }
       },
       fetch: async () => ({ ok: true, json: async () => pack }),
-      URL, speak() {}, stopSpeaking() {}, toast() {}, window, document, location: { hash: '#/entertain' }
+      URL, AbortController, speak() {}, stopSpeaking() { audioCalls.push('stop'); }, toast() {}, window, document, location: { hash: '#/entertain' }
     });
     const card = await render();
     assert.equal(card['aria-label'], 'Entertainment player');
@@ -129,8 +213,11 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     const progress = nodes.find(node => node.role === 'status');
     assert.ok(nodes.some(node => node.textContent.includes('Content route-fixture')));
     assert.match(progress.textContent, /^0 of 2 seen/);
+    await nodes.find(node => node.textContent === 'Test voice').onclick();
+    assert.match(nodes.find(node => node.class === 'hint player-status').textContent, /Voice test failed: Speech is unavailable/);
     const firstDraw = next.onclick();
     assert.equal(speechPrimes, 1, 'Next unlocks iPhone speech synchronously within the tap');
+    assert.deepEqual(audioCalls.slice(-2), ['stop', 'prime'], 'stop old speech before, never after, unlocking Safari');
     await firstDraw;
     assert.match(progress.textContent, /^1 of 2 seen/);
     const measure = nodes.find(node => node.class === 'player-answer-measure');
