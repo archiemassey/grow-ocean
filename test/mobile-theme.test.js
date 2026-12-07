@@ -64,8 +64,12 @@ test('Home puts the compact thought first, then actions, with review prose out o
   const shell = await readFile(new URL('../index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(shell, /emergencyNav|emergency-nav/);
   assert.match(home, /id: 'emergencyNav'/);
-  for (const route of ['#/procedures/flow', '#/procedures/4', '#/procedures/12', '#/procedures/5', '#/procedures'])
+  for (const route of ['#/wiki/mob', '#/procedures/12', '#/procedures/5', '#/procedures'])
     assert.ok(home.includes(`href: '${route}'`), route);
+  assert.doesNotMatch(home, /href: '#\/procedures\/flow'/);
+  assert.match(wiki, /href: '#\/procedures\/flow'/);
+  assert.match(home, /h\('a', \{ href: '#\/wiki\/mob' \}, 'Person overboard'\)/);
+  assert.doesNotMatch(home, /href: '#\/procedures\/4'/);
   assert.match(css, /\.inspiration\{border:0;background:var\(--sand\)\}/);
   assert.match(home, /h\('details', \{ class: 'card' \}, \[\s*h\('summary', \{\}, 'About & updates'\)/);
   assert.doesNotMatch(home, /setTimeout/);

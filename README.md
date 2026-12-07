@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v44** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v45** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v44** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v45** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -65,9 +65,15 @@ checklists, reminders, breath work, feedback, Siri setup and screen settings, no
 Existing `#/wiki`, `#/procedures`, `#/checklists`, `#/reminders`, `#/log/...` and
 `#/entertain/...` URLs, Siri links and manifest quick actions remain valid.
 Wiki articles and procedures highlight Wiki; tools and routines highlight Boat.
-Back from a procedure returns to the procedure finder, then Wiki; from a wiki article
-it returns to Wiki (rule extracts return to the rules overview first). Cold-start
+Back from a procedure returns to the procedure finder, then Wiki; from a wiki editor
+it returns to the article being edited; from a wiki article it returns to Wiki
+(rule extracts return to the rules overview first). Cold-start
 deep links follow the same parents; browser Back still follows your actual history.
+The **Log a shift** Siri and app-icon shortcuts open the Shift / Sleep entry form
+directly, while the Log tab opens the log menu and history.
+Flow-chart link badges show the destination procedure's actual plan PDF pages.
+The chart's original guidance and PDFs remain unchanged, including printed page
+references that differ from the linked plan; the screen explains that distinction.
 
 Article and procedure readers use the same content-first layout: a title, short summary,
 compact unfilled audio/edit controls and the content. Original PDF links and voice choices
@@ -81,8 +87,13 @@ Emergency action emphasis, read-aloud content, crew edits and original PDF files
 The **compact shift strip stays visible on every screen**. Tap it for Home's full shift
 controls. It names Rower 1 / Rower 2 and shows a timestamp-based countdown, with explicit
 “No shift running”, “Handover in ≤10 min” and “Overdue” text, not colour alone.
-The **MOB / Mayday / EPIRB shortcuts remain on Home**, in the prominent Emergency
-procedures section below the timer. These procedures are also available in Wiki. They open
+The **Person overboard / Hull breach / Medical shortcuts remain on Home**, in the prominent Emergency
+procedures section below the timer. Person overboard opens the dedicated editable MOB wiki
+article, including any crew edits saved on that device, rather than the generic Rowing Boat
+Emergency procedure. Hull breach and Medical open their official Crisis Ops procedures.
+The full official Rowing Boat Emergency procedure remains available through Wiki and
+All emergency procedures. The Crisis Ops flow chart is available in Wiki and the
+procedure finder, but is no longer linked directly from Home. These links open
 instructions, not radio transmissions or distress activation. Emergency navigation stops
 entertainment Auto, timed reveals, speech and white noise. Only the compact shift strip
 and five-tab navigation stay pinned; there is no global emergency bar taking screen space.
@@ -371,12 +382,19 @@ tap-to-dial contact block at the top, not repeatedly in the guidance below.
 Contact names and instructions remain; individual procedure pages still show inline
 numbers. The official source data and PDFs are unchanged.
 
-MOB now leads with the two-person reality: one casualty, one rescuer aboard. It offers
-short orientation and distress-communications prompts, links directly to the offline Mayday
-page, and says **Use your practised boat-specific recovery method**. It does **not** invent
-a recovery manoeuvre, lifting sequence or additional crew roles. The casualty may be unable
-to assist. Approval, preparation and limitation commentary is kept in the repository only,
-not in screens, disclosures or read-aloud. Local crew edits are never silently erased.
+The MOB wiki article now opens with seven numbered quick actions: **throw bag, GPS MOB,
+Vesper handheld MOB, EPIRB and Mayday, drogues/sea anchor, AIS, Safety Team**. The order follows
+Vicki's crew guidance with Archie's addition of GPS marking immediately after the throw bag.
+The GPS 73 uses **More Functions > Man Overboard** (bundled manual, PDF page 11), rather
+than an assumed dedicated physical button. The marked position is not the person's live
+location, and GPS MOB does not transmit a distress alert. The page links to the GPS guide,
+Mayday prompts, Safety Team contacts and full official emergency procedure.
+It retains the two-person reality: one casualty, one rescuer aboard, and **Use your practised
+boat-specific recovery method**. It does not invent a recovery manoeuvre, lifting sequence,
+Vesper button sequence or additional crew roles. The casualty may be unable to assist.
+Approval, preparation and limitation commentary is kept in the repository only,
+not in screens, disclosures or read-aloud. Local crew edits are never silently erased;
+an existing MOB override continues to take precedence over this updated built-in article.
 The same reader serves **Stargazing and every other Wiki topic**: it speaks the page title,
 any action-critical conditions and the page body, with no global approval/review prefix.
 Saved crew-authored wording is not filtered by keywords.

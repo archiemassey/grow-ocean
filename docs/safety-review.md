@@ -33,6 +33,26 @@ has been validated for the boat. Do not describe the app's instructions that way
 - Official PDF bytes and the 11 extracted page bodies remain unchanged. Only the app's
   surrounding editorial introduction/summary was shortened.
 
+## MOB quick-actions update - 7 December 2026
+
+The short orientation article was introduced in commit `adfd8af` on 11 September
+2026, following withdrawal of the earlier generic recovery sequence. Its linked
+RYA reference was general guidance, not the source of a crew-specific drill.
+
+The updated built-in article follows Vicki's supplied quick actions, with Archie's
+final requested order: throw bag first, GPS MOB second, then Vesper handheld MOB,
+EPIRB, drogues/sea anchor, AIS and Safety Team contact. Mayday and the single-rescuer
+constraints remain. The GPS marker records the boat's position when activated,
+not the casualty's subsequent position; it does not transmit distress.
+
+The bundled Garmin GPS 73 manual, physical PDF page 11, lists **More Functions >
+Man Overboard**. The article uses that verified menu path rather than inventing a
+dedicated key or hold time. The Vesper model and exact controls have not been
+confirmed, so no button sequence is supplied. The actual throw-line attachment,
+drogue/sea-anchor arrangement and recovery method still need boat-specific review.
+This crew-requested content update does not close the open review items below.
+Official source documents and existing on-device crew edits are unchanged.
+
 ## Approval and preparation record moved out of the UI
 
 The former app notice described the content as an unapproved prototype aide-memoire,

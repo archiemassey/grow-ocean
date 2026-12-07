@@ -6,8 +6,40 @@ import vm from 'node:vm';
 import { RULES_DOCUMENT, RULES_ARTICLES } from '../js/rules.js';
 import { GARMIN_ARTICLES } from '../js/data/garmin-guides.js';
 import { WATERMAKER_ARTICLES, WATERMAKER_MANUAL } from '../js/data/watermaker-guide.js';
+import { CONTENT } from '../js/data/content.js';
 
 const root = new URL('../', import.meta.url);
+
+test('Siri and app-icon shift shortcuts open the shift entry form directly', async () => {
+  const source = await readFile(new URL('js/views/shortcuts.js', root), 'utf8');
+  const manifest = JSON.parse(await readFile(new URL('manifest.webmanifest', root), 'utf8'));
+  const nodes = [], navigated = [], copied = [];
+  const render = vm.runInNewContext(source.slice(source.indexOf('const ORIGIN'))
+    .replace('export async function', 'async function') + '\nrenderShortcuts;', {
+    location: { origin: 'https://example.test', pathname: '/grow-ocean/index.html' },
+    navigator: { clipboard: { async writeText(text) { copied.push(text); } } },
+    h(tag, attrs, children = []) {
+      const node = { tag, ...attrs, children };
+      nodes.push(node);
+      return node;
+    },
+    go: hash => navigated.push(hash), toast() {}
+  });
+  await render({ append() {} });
+  const text = node => typeof node === 'string' ? node :
+    Array.isArray(node) ? node.map(text).join(' ') : text(node.children);
+  const card = nodes.find(node => node.class === 'card' && text(node).includes('Hey Siri, Log a shift'));
+  assert.ok(card);
+  const buttons = card.children.find(node => node.class === 'btnrow').children;
+  buttons.find(button => text(button) === 'Preview page').onclick();
+  await buttons.find(button => text(button).includes('Copy link')).onclick();
+  assert.deepEqual(navigated, ['#/log/shift']);
+  assert.deepEqual(copied, ['https://example.test/grow-ocean/#/log/shift']);
+  const shortcut = manifest.shortcuts.find(item => item.name === 'Log a shift');
+  const hash = new URL(shortcut.url, 'https://example.test/grow-ocean/').hash;
+  assert.equal(hash, navigated[0]);
+  assert.ok(CONTENT.logTypes.some(type => '#/log/' + type.id === hash));
+});
 
 test('rules PDF is unchanged and the searchable text has exact physical page references', async () => {
   const pdf = await readFile(new URL(RULES_DOCUMENT.file, root));
