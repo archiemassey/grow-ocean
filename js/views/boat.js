@@ -48,6 +48,7 @@ export function renderBoat(view) {
   ]);
   view.append(
     group('On-watch tools', [
+      ['#/lights', 'Navigation lights', 'Sketch red, green, white and flashing yellow lights'],
       ['#/knots', 'Knot guide', 'Fourteen animated knots with steps and storyboards'],
       ['#/stars', 'Star guide', 'The live night sky over the boat — a little perspective on watch']
     ]),

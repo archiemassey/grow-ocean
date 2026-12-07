@@ -73,6 +73,85 @@ Public reference checks alone do not close them.
 | Event reminders | Manual prompts only; no boat sensors are connected. Do not infer automatic incident detection from the UI. |
 | Water maker (v29) | Crew selected the Call Summary as primary rowing guidance, with compatible manual gap-filling. Confirm installed voltage, positively identified reset controls, emergency-set compatibility, exact preservative product/dose and drinking-water acceptance protocol. Source selection is not equipment-specific review or technical approval. |
 
+## Navigation light tool source record - 7 December 2026
+
+Release v41 adds the manual `#/lights` sketch tool. Its original short summaries
+were checked against International COLREG Rules 21, 23-30 and Annex II, using the
+[IMO convention overview](https://www.imo.org/en/about/conventions/pages/colreg.aspx)
+and online reproductions of [Part C](https://nations-united.org/IMO_International_Maritime_Organization/COLREGs_IMO_Collision_Regulations/Part_C_Lights_And_Shapes_Collisions_Regulations_Rules_20_31_IMO_Autonomous_COLREGs_International_Maritime.html)
+and [Annex II](https://nations-united.org/IMO_International_Maritime_Organization/COLREGs_IMO_Collision_Regulations/Annex_2II_Signals_Fishing_Vessels_Close_Proximity_COLREGs_IMO_Maritime_Autonomouse_Navigation.html).
+The reproduction is not an official IMO publication. US Inland Rules 23, 25, 26
+and 27 at Cornell were cross-checked for shared colour signatures only; their
+inland-specific alternatives are not represented as International requirements.
+
+Matching is a limited reference catalogue, not sensor detection, a vessel
+identification or a collision-avoidance system. It matches all entered lights by
+colour and relative row/column order, never silently dropping unmatched lights.
+It preserves multiple interpretations (e.g. white over red can fit both pilotage
+and a power-driven vessel's masthead/sidelight view). It supplies no right-of-way,
+course, speed, distance or passing decision. White-only, missing-light and
+multiple-vessel ambiguity remain explicit. Colour is deliberately preserved in
+Night vision with a dark-adaptation warning. No camera or external analysis service
+is used, and sketches are not persisted.
+The built-in Wiki navigation-light article links to the tool and uses the same
+qualified meanings; existing saved crew edits are not replaced.
+
+Release v43 addresses the crew's red-left/green-right example with an explicit
+factual explanation: it is not the normal pair of sidelights viewed from another
+vessel and does not establish a stern view. Rule 21 defines red/green forward-facing
+sectors and a white sternlight. Recognition now constrains horizontal relationships
+within signal stacks/sidelight pairs, rather than imposing arbitrary alignment
+between a separate masthead light and the rest of the display. Additional trawler
+masthead variants are represented. Every entered light is still accounted for.
+Each separate possibility includes viewing orientation, without equating aspect to
+direction of movement. At the crew's request, report-only lookout, manoeuvring and
+passing advice is removed; unresolved limitations are recorded here and factual
+uncertainty remains in the results.
+
+The v43 palette adds **flashing yellow**, not steady yellow. Rule 23(b) identifies
+the additional air-cushion vessel signal; Annex II identifies alternating yellow
+purse-seiner lights. Neither flash rate nor alternation is entered. The display's
+animation is symbolic and respects reduced motion, with a persistent YF label.
+Steady yellow towing lights are not interpreted as flashing-yellow signals.
+
+The crew-supplied [Bluewater Miles reference](https://bluewatermiles.com/docs/colregs-lights-and-shapes.pdf),
+**ColRegs - Lights, Shapes, Sound and Light Signals**, has 24 pages. It was checked
+for light sectors and observer-view geometry (pp.1, 5-6), white-only possibilities
+(pp.4-6, 19), towing (p.7), fishing/trawling (pp.10, 12), not-under-command and
+restricted-manoeuvrability signals (pp.13-15), mine clearance (p.16), constrained
+draught (p.17), pilotage (p.18) and aground signals (p.20). It is a secondary teaching
+reference, not official rule text. Its diagrams are not copied or bundled; the
+app's bird's-eye SVGs are original. No general COLREG classification is derived
+from its optional, jurisdiction-dependent submarine amber example. Yellow
+navigation-mark possibilities are not established by this particular PDF.
+
+The original bird's-eye diagrams show the viewing aspect separately from actual
+movement. In an approximately broadside observer view, a red port sidelight places
+the bow broadly to screen-left; a green starboard sidelight places it screen-right.
+Both sidelights together reverse their screen order in the bow-on view
+(green-left/red-right). Position transforms are regression-tested against those
+relationships. Vertical stacks are inset as top-to-bottom lights, not drawn as
+fore/aft spacing. Unknown headings have no heading arrow. Hull outlines and
+mounting positions are schematic and not measurements or reconstructions.
+Vessel type and size appear beneath each illustration. Conditional size limits
+are distinguished from measured length, and tow length is not vessel length.
+Unidentified/shore-light interpretations do not invent a vessel outline.
+
+Release v44 replaces the separate type, size and orientation rows and explanatory
+paragraphs with one `Type (size) - aspect` caption beneath each diagram. Regulatory
+size options retain their actual thresholds (e.g. under 12 m), not the crew's
+illustrative 10 m format example. Unknown lengths use `n/a`; two masthead lights do
+not become an asserted 50 m minimum. Partial displays, alternating-light conditions
+and tow length qualifiers remain explicit in captions. Unmatched-arrangement
+diagnostics and source references remain available.
+
+**Still open:** a qualified navigation instructor and crew must review pattern
+coverage, wording and device usability against current official International
+COLREG text and training before operational reliance. The source checks above do
+not close the Navigation lights row of the topic checklist. Steady yellow, other
+flashing colours, flash timing, light sectors, many full working displays and alternative viewing geometries are
+not modelled; unsupported patterns are not evidence of safety.
+
 ## Garmin device source record - 3 December 2026
 
 The two guides in `js/data/garmin-guides.js` are original short summaries.

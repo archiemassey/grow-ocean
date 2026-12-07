@@ -15,6 +15,7 @@ import { renderProcedures } from './views/procedures.js';
 import { renderStars } from './views/stars.js';
 import { renderBreathe } from './views/breathe.js';
 import { renderSchedule } from './views/schedule.js';
+import { renderNavigationLights } from './views/navigation-lights.js';
 import { renderFeedback } from './views/feedback.js';
 import { renderShortcuts } from './views/shortcuts.js';
 import { initReminderEngine } from './reminders.js';
@@ -35,6 +36,7 @@ const routes = {
   home: { title: 'gROW Ocean', tab: 'home', render: renderHome },
   boat: { title: 'Boat', tab: 'boat', render: renderBoat },
   knots: { title: 'Knot guide', tab: 'boat', render: renderKnots },
+  lights: { title: 'Navigation lights', tab: 'boat', render: renderNavigationLights },
   wiki: { title: 'Wiki', tab: 'wiki', render: renderWiki },
   reminders: { title: 'Reminders', tab: 'reminders', render: renderReminders },
   checklists: { title: 'Checklists', tab: 'checklists', render: renderChecklists },

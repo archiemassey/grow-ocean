@@ -142,15 +142,16 @@ export const CONTENT = {
     },
     {
       id: 'lights', title: 'Boat Recognition (Nav Lights)', category: 'Safety', priority: 3, voice: false,
-      summary: 'Simple aide-memoire — clarity at night when sleep-deprived.',
-      body: `<ul>
-          <li><strong>Red</strong> = port (left) side of a vessel. <strong>Green</strong> = starboard (right).</li>
-          <li>See both red &amp; green + a white above = vessel heading toward you — act early.</li>
-          <li><strong>Red over white</strong> = fishing vessel. <strong>Red over red</strong> = "not under command".</li>
-          <li>White stern light = you're looking at its back (overtaking).</li>
-          <li>Big ships are fast &amp; may not see you — use AIS &amp; VHF, alter course early.</li>
+      summary: 'Recognise possible light meanings without assuming course or collision risk.',
+      body: `<p><a href="#/lights">Sketch navigation lights</a> to explore common arrangements offline. Enter the lights of one vessel as seen from your boat.</p>
+        <ul>
+          <li>A <strong>red sidelight</strong> marks a vessel's port (left) side; a <strong>green sidelight</strong> marks its starboard (right) side. Not every red or green light is a sidelight.</li>
+          <li>Green on your left, red on your right and a white above can indicate a power-driven vessel viewed near its bow. This alone does not establish a head-on encounter or collision risk.</li>
+          <li>All-round lights in a vertical line can indicate special status: <strong>red over white</strong> for fishing other than trawling, <strong>green over white</strong> for trawling, <strong>red-white-red</strong> for restricted manoeuvrability. A <strong>red pair</strong> can mean not under command, but also forms part of other displays.</li>
+          <li>A white light might be a sternlight, anchor light or part of another display. Do not assume it means the vessel is stationary or moving away.</li>
+          <li>Keep a proper lookout using all available means. Missing lights, shore lights and several vessels can be confused. A sketch cannot determine distance, course, passing clearance or who should manoeuvre.</li>
         </ul>`,
-      ref: 'https://en.wikipedia.org/wiki/Navigation_light'
+      ref: 'https://www.imo.org/en/about/conventions/pages/colreg.aspx'
     },
     {
       id: 'hatch', title: 'Hatches & Stowage', category: 'Admin', priority: 2, voice: false,

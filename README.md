@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v40** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v44** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v40** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v44** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -130,6 +130,63 @@ and one-tap emergency procedures on Home, a **Live race data** page (race/VMG/we
 **App feedback** screen where the crew can capture ideas/issues offline and export them to
 share when back in range, and a **Siri setup** page (Boat → **Siri setup**) that gives
 hands-free voice phrases (see below).
+
+### Navigation lights (Boat → Navigation lights, `#/lights`)
+
+Release **v41** adds an offline manual light sketch; **v43** expands the analysis,
+adds flashing yellow and bird's-eye vessel diagrams. Tap a square on the 6 × 6 board
+to cycle **red → green → white → flashing yellow (YF) → empty**. Rows and columns automatically align lights;
+sketch the view from your boat, not a plan view. **Go** analyses the arrangement.
+**Undo** reverses edits, including Clear. Sketches are temporary and reset on leaving
+the screen; no camera, upload, network request or image recognition is used.
+
+Results give **possible** International COLREG meanings and rule references, not a
+definite identification. Each possibility appears separately with an original
+bird's-eye schematic and, from **v44**, one compact **Type (size) - aspect** caption
+beneath it, for example **Powered (n/a) - Bow** or **Trawling (n/a) - Bow**.
+The separate type/size/orientation rows and repeated explanatory paragraphs are
+removed; rule references remain. `n/a` means size is not established, not an
+estimated length. Conditional signal requirements remain in the caption, such as
+**Purse seine, if alternating (n/a) - Unknown**. The observer
+is shown below the vessel. Vertical signal lights have a separate top-to-bottom
+stack inset, rather than being presented as fore/aft deck lights. Unknown headings
+are labelled and have no heading arrow. Diagrams are schematic and not to scale:
+actual mounting locations and dimensions cannot be reconstructed from a light sketch.
+Size is **not established** unless the stated interpretation has a regulatory
+size option; those entries give that conditional range, not a measured length.
+Tow length over 200 m is explicitly separate from the towing vessel's size. The report
+contains no lookout or manoeuvring advice. Bow-on, port-side, starboard-side and
+sternlight interpretations distinguish which way the bow faces from actual movement.
+The matcher uses colour, vertical order and relevant left/right relationships,
+not exact gaps, drawing order or arbitrary centring of a separate masthead light.
+Vertical signal stacks remain aligned and bow-on sidelights retain green-left/red-right.
+It requires every entered light to fit a supported pattern and shows all matching
+interpretations without confidence percentages. A red-left/green-right pair gets
+a factual explanation, not a false "moving away" identification. Unknown arrangements
+explicitly return no catalogue match.
+Common sidelights, power/sailing, fishing/trawling, pilot, towing, not-under-command,
+restricted-manoeuvrability, constrained-draught, aground and some working signals
+are covered, but not every combination or viewing angle. A single white light lists
+stern view, anchor, small power, distant power, rowing/small sailing and other-light possibilities
+separately. Flashing yellow covers an air-cushion vessel in non-displacement mode
+(including compatible power-light views), other flashing lights and a conditional
+purse-seiner interpretation for a vertical pair. The pair's required alternating
+rhythm is not entered, so that interpretation remains conditional.
+
+Enter **one vessel at a time**. Colours remain red/green/white even in Night vision;
+the screen notes the effect of colour on dark adaptation. **YF** remains labelled
+even when reduced motion disables its symbolic animation; the animation is not
+a representation of an observed flash rate. Missing lights, shore
+lights, several boats, steady yellow, other flashing colours, flash timing and light sectors cannot be resolved
+by this tool. It cannot determine distance, course, collision risk, passing
+clearance or who should manoeuvre. Meanings are bundled offline; the IMO and
+crew-supplied [lights and shapes reference](https://bluewatermiles.com/docs/colregs-lights-and-shapes.pdf)
+links need internet. The reference PDF is not copied into the app.
+
+The pure matcher and grid-edit logic live in `js/navigation-lights.js`; original
+schematic models, coordinate transforms and SVG rendering live in `js/light-diagram.js`.
+The accessible button-grid view lives in `js/views/navigation-lights.js`. Source checks and unresolved
+crew/instructor review are recorded in `docs/safety-review.md`.
 
 ### Voyage Star Guide (Boat → Star guide, `#/stars`)
 

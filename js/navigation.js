@@ -1,4 +1,4 @@
-const BOAT_ROUTES = new Set(['knots', 'checklists', 'reminders', 'feedback', 'shortcuts', 'stars', 'breathe']);
+const BOAT_ROUTES = new Set(['knots', 'lights', 'checklists', 'reminders', 'feedback', 'shortcuts', 'stars', 'breathe']);
 export function primaryTab(name) {
   if (name === 'wiki' || name === 'procedures') return 'wiki';
   return BOAT_ROUTES.has(name) ? 'boat' : ['boat', 'log', 'entertain'].includes(name) ? name : 'home';
