@@ -94,7 +94,7 @@ test('flow guidance removes only the top-block contact numbers, retaining names 
     'DO-alt. Other help +44 1234 567890. Call every 4 hours.');
 });
 
-test('rendered flow chart keeps contact links at the top without repeating numbers below', async () => {
+test('rendered flow chart keeps contacts unique and labels links with the destination plan pages', async () => {
   const source = await readFile(new URL('js/views/procedures.js', root), 'utf8');
   const nodes = [];
   const h = (tag, attrs, children = []) => {
@@ -105,7 +105,7 @@ test('rendered flow chart keeps contact links at the top without repeating numbe
   const render = runInNewContext(
     source.slice(source.indexOf('function pageLabel('), source.indexOf('/* ---------- entry ---------- */')) +
       '\nrenderFlowChart;',
-    { h, FLOW_CHART, flowChartGuidance, contactInsertions, readerSource, go() {} }
+    { h, FLOW_CHART, getProcedure, flowChartGuidance, contactInsertions, readerSource, go() {} }
   );
   const snapshot = JSON.stringify(FLOW_CHART);
   render({ append() {} });
@@ -123,6 +123,14 @@ test('rendered flow chart keeps contact links at the top without repeating numbe
   assert.ok(text(below).includes('Contact Duty Officer (DO).'));
   assert.ok(text(below).includes('If unable to contact DO call NMOC'));
   assert.equal(nodes.filter(n => n.href?.startsWith('tel:')).length, FLOW_CHART.contacts.length);
+  for (const item of FLOW_CHART.nonEmergency) {
+    const link = nodes.find(node => node.href === '#/procedures/' + item.procId);
+    const refs = getProcedure(item.procId).pageRefs;
+    const badge = link.children[0].children[0].children.find(node => node?.class === 'chip');
+    assert.deepEqual([...text(badge).matchAll(/\d+/g)].map(match => Number(match[0])), refs,
+      item.problem + ': badge must match the linked plan pages');
+    assert.ok(text(link).includes(flowChartGuidance(item.guidance)), 'retain original chart wording');
+  }
   assert.equal(JSON.stringify(FLOW_CHART), snapshot, 'source data must remain unchanged');
 });
 

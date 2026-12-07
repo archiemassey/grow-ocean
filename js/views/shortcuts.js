@@ -14,7 +14,7 @@ const ACTIONS = [
   { phrase: 'Mayday', route: '#/wiki/vhf', icon: '📻', crit: true },
   { phrase: 'EPIRB', route: '#/wiki/epirb', icon: '🆘', crit: true },
   { phrase: 'Deploy anchor', route: '#/wiki/anchor', icon: '⚓', crit: true },
-  { phrase: 'Log a shift', route: '#/log', icon: '🚣', crit: false },
+  { phrase: 'Log a shift', route: '#/log/shift', icon: '🚣', crit: false },
   { phrase: 'Voice journal', route: '#/log/journal', icon: '🎙', crit: false },
   { phrase: 'Reminders', route: '#/reminders', icon: '⏰', crit: false },
   { phrase: 'Checklists', route: '#/checklists', icon: '✓', crit: false }

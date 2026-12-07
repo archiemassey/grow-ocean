@@ -180,10 +180,11 @@ function renderFlowChart(view) {
     ]),
     h('section', { class: 'card' }, [
       h('h3', {}, '⚠️ Not an emergency?'),
-      h('p', { class: 'hint' }, 'Assess the problem, then follow the matching procedure.'),
+      h('p', { class: 'hint' }, 'Assess the problem, then follow the matching procedure. Page badges refer to the linked plan; the flow chart’s original page references may differ.'),
       ...fc.nonEmergency.map(n => h('a', { class: 'listrow', href: '#/procedures/' + n.procId }, [
         h('span', { class: 'body' }, [
-          h('span', { class: 't' }, [n.problem, h('span', { class: 'chip', style: 'margin-left:8px' }, 'pg ' + n.page)]),
+          h('span', { class: 't' }, [n.problem, h('span', { class: 'chip', style: 'margin-left:8px' },
+            'Plan ' + pageLabel(getProcedure(n.procId).pageRefs))]),
           h('span', { class: 'd' }, flowChartGuidance(n.guidance))
         ]),
         h('span', { class: 'chev' }, '›')

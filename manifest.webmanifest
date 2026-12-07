@@ -17,6 +17,6 @@
     { "name": "Man Overboard", "short_name": "MOB", "url": "./index.html#/wiki/mob" },
     { "name": "Mayday (VHF)", "short_name": "Mayday", "url": "./index.html#/wiki/vhf" },
     { "name": "EPIRB", "short_name": "EPIRB", "url": "./index.html#/wiki/epirb" },
-    { "name": "Log a shift", "short_name": "Log", "url": "./index.html#/log" }
+    { "name": "Log a shift", "short_name": "Log", "url": "./index.html#/log/shift" }
   ]
 }

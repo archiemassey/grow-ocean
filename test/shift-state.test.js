@@ -404,5 +404,13 @@ test('five-tab grouping and Back preserve legacy and emergency deep links', () =
   assert.equal(primaryTab('procedures'), 'wiki');
   assert.equal(parentRoute('home'), null);
   assert.deepEqual(EMERGENCY_ROUTES,
-    ['#/procedures', '#/procedures/flow', '#/procedures/4', '#/procedures/12', '#/procedures/5']);
+    ['#/procedures', '#/procedures/flow', '#/procedures/4', '#/procedures/12', '#/procedures/5', '#/wiki/mob']);
+});
+
+test('Back from a wiki editor returns to the article being edited, not the topic list', () => {
+  for (const id of ['mob', 'watermaker-run', 'u-crew-notes']) {
+    assert.equal(parentRoute('wiki', 'edit/' + id), '#/wiki/' + id);
+    assert.equal(parentRoute('wiki', id), '#/wiki');
+  }
+  assert.equal(parentRoute('wiki', 'new'), '#/wiki');
 });

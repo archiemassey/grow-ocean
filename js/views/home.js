@@ -447,10 +447,9 @@ export async function renderHome(view, param, signal) {
   // ---- Emergency (always visible) ----
   const emergency = h('nav', { id: 'emergencyNav', class: 'card emergency-nav', 'aria-label': 'Emergency procedures' }, [
     h('h3', {}, 'Emergency procedures'),
-    h('p', {}, 'Official Crisis Ops steps — opens instructions, not an alert.'),
-    h('a', { class: 'emergency-flow', href: '#/procedures/flow' }, '🧭 Crisis flow chart — start here'),
+    h('p', {}, 'Safety instructions — opens instructions, not an alert.'),
     h('div', {}, [
-      h('a', { href: '#/procedures/4' }, 'Person overboard'),
+      h('a', { href: '#/wiki/mob' }, 'Person overboard'),
       h('a', { href: '#/procedures/12' }, 'Hull breach'),
       h('a', { href: '#/procedures/5' }, 'Medical')
     ]),
