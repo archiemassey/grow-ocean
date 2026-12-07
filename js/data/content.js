@@ -17,15 +17,24 @@ export const CONTENT = {
     ...GARMIN_ARTICLES,
     {
       id: 'mob', title: 'Man Overboard (MOB)', category: 'Safety', priority: 1, voice: true,
-      summary: 'Two crew. One person overboard. One rescuer aboard.',
-      body: `<h3>If you are aboard</h3>
-        <p>You are the only rescuer. Protect yourself from going overboard too; do not plan on a second helper.</p>
-        <p><strong>Call for help.</strong> In grave and imminent danger, send a distress alert using your radio’s instructions and make a Mayday voice call on VHF channel 16.</p>
-        <p>Give your boat name, position and the situation: <strong>“One person overboard. One person remains aboard. Two crew in total. I need immediate assistance.”</strong> Give the casualty’s location and condition as far as you know.</p>
+      summary: 'Throw bag, then GPS MOB. Quick actions for one rescuer aboard.',
+      body: `<ol>
+          <li><strong>Throw out the throw bag.</strong> Keep its boat end secured to the boat using your practised arrangement.</li>
+          <li><strong>Press the MOB control on the GPS immediately.</strong> Mark the boat's position as soon as possible after you first notice the person overboard. On the GPS 73, select <strong>More Functions &gt; Man Overboard</strong>.</li>
+          <li><strong>Activate MOB on the Vesper handheld.</strong> Use its MOB controls as practised.</li>
+          <li><strong>Activate the EPIRB.</strong> Follow your beacon's instructions. Send a radio distress alert using your radio's instructions and make a Mayday call on VHF channel 16.</li>
+          <li><strong>Deploy the drogues and sea anchor.</strong> Use your practised boat-specific deployment plan for the conditions to stabilise position and slow drift.</li>
+          <li><strong>Keep AIS switched on and working at all times.</strong> Keep communications equipment switched on and working too.</li>
+          <li><strong>Contact the Safety Team.</strong> <a href="#/procedures/flow">Open Safety Team contacts</a>. If you cannot reach the Safety Officer, contact NMOC.</li>
+        </ol>
+        <h3>Position and distress call</h3>
+        <p>GPS MOB saves the initial marked position, not the person's live location. The person may drift. The GPS MOB function does not transmit a distress alert.</p>
+        <p>Give your boat name, the marked MOB position and time, and the person's last seen position and condition if known. State: <strong>“One person overboard. One person remains aboard. Two crew in total. I need immediate assistance.”</strong></p>
         <p><a href="#/wiki/vhf">Open Mayday call prompts →</a></p>
-        <h3>The person in the water</h3>
-        <p>The casualty may be unable to respond or help. Do not rely on them to operate equipment or assist with recovery.</p>
-        <p><strong>Use your practised boat-specific recovery method.</strong></p>`,
+        <h3>One rescuer aboard</h3>
+        <p>You are the only rescuer. Protect yourself from going overboard too; do not plan on a second helper. The casualty may be unable to respond or help. Do not rely on them to operate equipment or assist with recovery.</p>
+        <p><strong>Use your practised boat-specific recovery method.</strong></p>
+        <p class="ref">Crew MOB quick actions, with GPS position marking. <a href="#/wiki/gps73">GPS 73 guide and original manual</a> (MOB controls: PDF page 11). <a href="#/procedures/4">Full official Rowing Boat Emergency procedure</a>.</p>`,
       ref: 'https://www.rya.org.uk/water-safety/cold-water-shock-safety/man-overboard/'
     },
     {

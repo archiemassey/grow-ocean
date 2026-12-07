@@ -20,6 +20,32 @@ db.get = async (_store, id) => records.get(id);
 db.put = async (_store, record) => records.set(record.id, record);
 db.delete = async (_store, id) => records.delete(id);
 
+test('MOB quick actions put the throw bag first and GPS second, then follow the crew sequence', () => {
+  const article = CONTENT.wiki.find(item => item.id === 'mob');
+  const steps = [...article.body.matchAll(/<li>([\s\S]*?)<\/li>/g)]
+    .map(match => match[1].replace(/<[^>]*>/g, ' '));
+  const actions = [
+    /throw bag/i,
+    /Press.*MOB.*GPS/i,
+    /Activate MOB.*Vesper handheld/i,
+    /Activate.*EPIRB/i,
+    /drogues.*sea anchor/i,
+    /AIS.*on/i,
+    /Contact.*Safety Team/i
+  ];
+  assert.equal(steps.length, actions.length);
+  actions.forEach((action, index) => assert.match(steps[index], action, 'step ' + (index + 1)));
+  assert.match(steps[1], /position.*first notice/i);
+  assert.match(steps[1], /GPS 73.*More Functions &gt; Man Overboard/i);
+  assert.match(article.body, /does not transmit a distress alert/);
+  assert.match(article.body, /Mayday.*VHF channel 16/);
+  assert.match(article.body, /initial marked position.*not.*live location/);
+  assert.match(article.body, /href="#\/procedures\/flow"/);
+  assert.match(article.body, /href="#\/wiki\/gps73"/);
+  assert.match(article.body, /href="#\/wiki\/vhf"/);
+  assert.match(article.body, /href="#\/procedures\/4"/);
+});
+
 test('built-in safety upgrades preserve crew edits and keep review records in the repository', async () => {
   await saveArticle('mob', { title: 'Our recovery notes', body: 'Crew-approved training notes', summary: 'Local', category: 'Safety' });
   const article = await getArticle('mob');
