@@ -1,7 +1,8 @@
 /* Pure content validation and progress logic. Stable IDs survive pack upgrades. */
 export const CATEGORIES = Object.freeze({
   jokes: 'Jokes', wyr: 'Would you rather?', trivia: 'Trivia',
-  games: 'Games', conversation: 'Conversation', challenges: 'Challenges'
+  games: 'Games', conversation: 'Conversation', challenges: 'Challenges',
+  '2027-question': '2027 Question'
 });
 
 export const JOKE_TYPES = Object.freeze({

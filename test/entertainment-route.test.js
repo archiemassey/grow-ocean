@@ -66,7 +66,8 @@ test('the category UI distinguishes restored items from Next unseen item and lab
         { id: 'first', category: 'jokes', jokeType: 'animals', prompt: 'First joke', answer: 'First answer', source: 'Fixture' },
         { id: 'second', category: 'jokes', jokeType: 'food', prompt: 'Second joke', source: 'Fixture' },
         { id: 'choice', category: 'wyr', prompt: 'Choice', source: 'Fixture' },
-        { id: 'game', category: 'games', prompt: 'Play together', source: 'Fixture', instructions: 'Take turns until both finish.' }
+        { id: 'game', category: 'games', prompt: 'Play together', source: 'Fixture', instructions: 'Take turns until both finish.' },
+        { id: 'reflection', category: '2027-question', prompt: 'Reflect before 2027', source: 'Fixture' }
       ]
     };
     const nodes = [], saved = new Map();
@@ -169,6 +170,20 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     await next.onclick();
     assert.ok(nodes.some(node => node.textContent === 'Take turns until both finish.'));
     assert.deepEqual([...primary.children], controls, 'category changes keep the same two controls');
+    assert.ok(selector.children.some(node => node.textContent === '2027 Question (1)'));
+    selector.value = '2027-question';
+    await selector.events.change();
+    assert.equal(jokeFilter.hidden, true);
+    assert.equal(primary.children[1].disabled, true, 'reflection questions do not auto-advance');
+    await next.onclick();
+    assert.ok(nodes.some(node => node.textContent === 'Reflect before 2027'));
+    assert.equal(next.disabled, true, 'the question remains visible when its category is exhausted');
+    selector.value = 'games';
+    await selector.events.change();
+    selector.value = '2027-question';
+    await selector.events.change();
+    assert.ok(nodes.some(node => node.textContent === 'Reflect before 2027'));
+    assert.match(progress.textContent, /^1 of 1 seen/);
     selector.value = 'wyr';
     await selector.events.change();
     const start = nodes.find(node => node.textContent === 'Auto Off');

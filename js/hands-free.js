@@ -183,7 +183,7 @@ export function createHandsFreePlayer({
       stop();
       audioWarning = '';
       if (!HANDS_FREE_CATEGORIES.has(deck.snapshot().category)) {
-        report('Hands-free is for jokes, trivia, Would you rather and conversation. Games/challenges stay manual.');
+        report('Hands-free is for jokes, trivia, Would you rather and conversation. Other categories stay manual.');
         return;
       }
       options = { ...options, ...settings, auto: true };

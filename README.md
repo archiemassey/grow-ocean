@@ -22,7 +22,7 @@ notes, checklist ticks, reminder settings, wiki edits and entertainment progress
 
 Home starts with the compact **This shift** thought, then the shift timer and actions.
 Expand **About & updates** at the bottom for
-**App release grow-ocean-v46** and **Check for updates**. It stays collapsed by default; there
+**App release grow-ocean-v47** and **Check for updates**. It stays collapsed by default; there
 is no timed layout jump. An actual update-ready notice remains visible above the screen.
 Morale → Entertainment player → **Playback settings, progress & source** also shows the
 content pack release. Connect on land, check for updates and wait for the
@@ -34,7 +34,7 @@ automatically reloads a screen. Test a subsequent launch in aeroplane mode befor
 and cannot show the new update banner. While online, save your work, reopen/reload the app
 and leave it open for the complete offline download (including the rules PDF). Then reload
 once more: the newly activated worker serves the new shell and all its fresh modules.
-Look for **grow-ocean-v46** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
+Look for **grow-ocean-v47** in Home's About disclosure and the five Home / Wiki / Boat / Log / Entertainment tabs.
 If the download was interrupted, reconnect and repeat; do not uninstall, reset categories
 or clear browser/site storage to update. Saved logs, voice notes, crew edits and seen IDs
 remain in IndexedDB. Old random-button releases did not record joke history, so their
@@ -515,7 +515,15 @@ from the player's **Joke collection credits & licence** link.
 The requested expansion to about 1,000 yielded 437 distinct, suitable, reusable jokes;
 this smaller selection was approved rather than padding it with generated or unlicensed material.
 
-The pack now contains **5,519 items**. The other categories are unchanged: **2,005 trivia**, **1,000 Would You Rather prompts**,
+The pack now contains **5,571 items**, including **52 reflection questions** under
+**Entertainment → 2027 Question**, transcribed from the four crew-supplied
+"52 questions to ask yourself before 2027" images. Choose the category and tap
+**Next** for an unseen question. Original wording and question numbers are retained;
+questions work offline and stay at your pace without Auto advancing them.
+Seen progress is saved separately on this device; reopening restores the current
+question without consuming another. Reset this category only when you want repeats.
+The questions are also in `entertainment-base.json` so future publishing retains them.
+The other categories are unchanged: **2,005 trivia**, **1,000 Would You Rather prompts**,
 **77 playable games**, **1,000 conversation prompts** and **1,000 challenges**.
 (A legacy 44-day plan may remain in the content pack but is no longer surfaced in the UI.)
 Only Would You Rather, conversation and challenges are topped up to **1,000 each** by
@@ -532,7 +540,7 @@ content exports are curated separately. The unrelated `artifacts/` workbook is n
 
 `js/data/entertainment-pack.json` uses `schemaVersion: 1`, a release `version`, and an `items`
 array. Each item has a permanent `id`, `category` (`jokes`, `wyr`, `trivia`, `games`,
-`conversation`, `challenges`), plain-text `prompt` and `source`. Optional fields are `answer`,
+`conversation`, `challenges`, `2027-question`), plain-text `prompt` and `source`. Optional fields are `answer`,
 `instructions`, `topic` and `jokeType`; trivia requires an answer and games require complete instructions.
 Published jokes require one of the `JOKE_TYPES` keys in `js/entertainment.js`.
 Setup/punchline jokes keep the answer separate; genuine one-liners keep their complete

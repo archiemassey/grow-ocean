@@ -27,8 +27,9 @@ test('publishing and top-ups cannot restore generated jokes or discard reviewed 
       prompt: 'Complete reviewed one-liner fixture', source: 'Reviewed source'
     };
     const oldJoke = { id: 'generated', category: 'jokes', prompt: 'Generated fixture', source: 'Old generator' };
+    const reflection = { id: '2027-question-01', category: '2027-question', prompt: 'Reflection fixture', source: 'Crew-supplied image' };
     await writeFile(join(dir, 'js', 'data', 'curated-jokes.json'), JSON.stringify(makePack([joke, oneLiner])));
-    await writeFile(join(dir, 'js', 'data', 'entertainment-base.json'), JSON.stringify(makePack([oldJoke])));
+    await writeFile(join(dir, 'js', 'data', 'entertainment-base.json'), JSON.stringify(makePack([oldJoke, reflection])));
     const existing = ['wyr', 'conversation', 'challenges'].flatMap(category =>
       Array.from({ length: category === 'wyr' ? 999 : 1000 }, (_, index) => ({
         id: `${category}-${index}`, category, prompt: `Existing ${category} ${index}`, source: 'Fixture'
@@ -40,10 +41,12 @@ test('publishing and top-ups cannot restore generated jokes or discard reviewed 
     const packPath = join(dir, 'js', 'data', 'entertainment-pack.json');
     const published = JSON.parse(await readFile(packPath, 'utf8'));
     assert.deepEqual(published.items.filter(item => item.category === 'jokes'), [joke, oneLiner]);
+    assert.deepEqual(published.items.filter(item => item.category === '2027-question'), [reflection]);
     assert.equal(published.items.filter(item => item.category === 'trivia').length, 1);
     await run(process.execPath, [join(dir, 'tools', 'generate-morale-content.mjs')]);
     const toppedUp = JSON.parse(await readFile(packPath, 'utf8'));
     assert.deepEqual(toppedUp.items.filter(item => item.category === 'jokes'), [joke, oneLiner]);
+    assert.deepEqual(toppedUp.items.filter(item => item.category === '2027-question'), [reflection]);
     for (const category of ['wyr', 'conversation', 'challenges'])
       assert.equal(toppedUp.items.filter(item => item.category === category).length, 1000);
     const once = await readFile(packPath, 'utf8');

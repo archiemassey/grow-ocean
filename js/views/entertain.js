@@ -252,7 +252,7 @@ async function gamesCard(signal) {
         h('label', { class: 'field player-audio' }, [audio, ' Read aloud after Next / Auto']),
         voiceSettings.element,
         h('label', { class: 'field', for: 'hands-free-pace' }, 'Thinking / next-item pauses'), pace,
-        h('p', { class: 'hint' }, 'Answers appear automatically, even with Auto off. Normal pauses: jokes 3s, trivia 10s, conversation/choices 20s; 3s after an answer. Auto moves on after reading finishes. Next skips ahead and keeps Auto going. Games and challenges stay at your pace.'),
+        h('p', { class: 'hint' }, 'Answers appear automatically, even with Auto off. Normal pauses: jokes 3s, trivia 10s, conversation/choices 20s; 3s after an answer. Auto moves on after reading finishes. Next skips ahead and keeps Auto going. Games, challenges and 2027 Question stay at your pace.'),
         h('p', { class: 'hint' }, 'Leaving or locking the screen stops speech and turns Auto off. Returning shows answers silently; tap Next or Auto to read aloud again. Changing category, joke type, voice or timing also turns Auto off. Audio trouble falls back to on-screen answers.'),
         progress, reset, source,
         h('a', { href: new URL('../../references/joke-sources.txt', import.meta.url).href }, 'Joke collection credits & licence'),

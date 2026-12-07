@@ -25,14 +25,42 @@ const memory = () => {
   };
 };
 
-test('published content pack has valid stable IDs, provenance and all six categories', async () => {
+test('published content pack has valid stable IDs, provenance and all categories', async () => {
   const content = validatePack(JSON.parse(await readFile(new URL('../js/data/entertainment-pack.json', import.meta.url))));
-  const minimums = { trivia: 2000, jokes: 437, wyr: 160, games: 64, conversation: 110, challenges: 64 };
+  const minimums = { trivia: 2000, jokes: 437, wyr: 160, games: 64, conversation: 110, challenges: 64, '2027-question': 1 };
   for (const category of Object.keys(CATEGORIES))
     assert.ok(content.items.filter(item => item.category === category).length >= minimums[category], category);
   assert.equal(content.schedule.length, 44);
   const normalized = content.items.map(item => item.category + ':' + item.prompt.toLowerCase().replace(/\s+/g, ' ').trim());
   assert.equal(new Set(normalized).size, normalized.length, 'duplicate prompts within a category');
+});
+
+test('2027 questions survive publishing and resume without repeating or resetting other categories', async () => {
+  const content = validatePack(JSON.parse(await readFile(new URL('../js/data/entertainment-pack.json', import.meta.url))));
+  const base = validatePack(JSON.parse(await readFile(new URL('../js/data/entertainment-base.json', import.meta.url))));
+  const questions = content.items.filter(item => item.category === '2027-question');
+  assert.equal(questions.length, 52);
+  assert.deepEqual(questions, base.items.filter(item => item.category === '2027-question'));
+  const storage = memory();
+  const deck = createDeck(content, storage, () => 0);
+  await deck.select('conversation');
+  const conversation = await deck.next();
+  await deck.select('2027-question');
+  for (const question of questions) {
+    const state = await deck.next();
+    assert.equal(state.item.id, question.id);
+    assert.equal(state.prompt, question.prompt);
+    assert.equal(state.canReveal, false);
+  }
+  assert.equal(await deck.next({ freshOnly: true }), null);
+  const reopened = createDeck(content, storage);
+  const resumed = await reopened.select('2027-question');
+  assert.equal(resumed.seen, questions.length);
+  assert.equal(resumed.item.id, questions.at(-1).id);
+  assert.equal(resumed.exhausted, true);
+  await reopened.reset();
+  assert.equal((await reopened.select('conversation')).item.id, conversation.item.id);
+  assert.equal(reopened.snapshot().seen, 1);
 });
 
 test('published jokes are exactly the reviewed sourced collection, with a selectable type for every joke', async () => {
