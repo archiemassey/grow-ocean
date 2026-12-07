@@ -7,7 +7,7 @@ import { readerActions, readerSource } from '../js/reader.js';
 import {
   PROCEDURES_DOCUMENT, PLAN, FLOW_CHART, emergencyProcedures, otherProcedures,
   getProcedure, boatSections, shoreSections, searchProcedures, withContacts, contactInsertions, pdfPage,
-  flowChartGuidance
+  flowChartGuidance, formatProcedureSteps
 } from '../js/procedures.js';
 
 const root = new URL('../', import.meta.url);
@@ -46,6 +46,59 @@ test('rower actions come first: every emergency procedure exposes on-boat steps'
   // Ordering is ascending by curated priority.
   const priorities = emerg.map(p => p.priority);
   assert.deepEqual(priorities, [...priorities].sort((a, b) => a - b));
+});
+
+test('medical substeps use local numbering without changing any source action', () => {
+  const steps = boatSections(getProcedure('5'))[0].steps;
+  const snapshot = JSON.stringify(steps);
+  const formatted = formatProcedureSteps(steps);
+  assert.equal(formatted.length, steps.length);
+  assert.equal(formatted[1].text, 'If the injury is considered to be life threatening:');
+  assert.deepEqual(formatted[1].substeps.map(step => step.number),
+    ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7', '2.8', '2.9', '2.10']);
+  assert.deepEqual(formatted[1].substeps.map(step => step.text),
+    steps[1].split(/\s+5\.1\.2\.\d+\s+/).slice(1));
+  assert.equal(formatted[0].text, steps[0]);
+  assert.deepEqual(formatted[0].substeps, []);
+  assert.equal(JSON.stringify(steps), snapshot);
+});
+
+test('three- and four-part labels follow the current parent, not the source parent', () => {
+  const steps = boatSections(getProcedure('9'))[0].steps;
+  assert.match(steps[3], /9\.1\.3\.1/);
+  assert.deepEqual(formatProcedureSteps(steps)[3].substeps.map(step => step.number), ['4.1', '4.2']);
+  const source = ['An ordinary step.', 'If needed: 5.2.1 First action. 5.2.2 Second action.'];
+  assert.deepEqual(formatProcedureSteps(source)[1], {
+    text: 'If needed:', substeps: [
+      { number: '2.1', text: 'First action.' }, { number: '2.2', text: 'Second action.' }
+    ]
+  });
+  const vessel = shoreSections(getProcedure('18'))[0].steps;
+  assert.equal(formatProcedureSteps(vessel)[1].substeps[0].number, '2.1');
+});
+
+test('all embedded procedure lists are split without changing prose references or numerical values', () => {
+  const snapshot = JSON.stringify(PLAN);
+  for (const proc of PLAN.procedures) {
+    for (const section of proc.sections) {
+      formatProcedureSteps(section.steps).forEach((step, index) => {
+        const source = section.steps[index];
+        const labels = /(?:^|\s)\d+(?:\.\d+){2,3}\s+/g;
+        const markers = [...source.matchAll(labels)];
+        assert.equal(step.substeps.length, markers.length, proc.title);
+        const displayed = [step.text, ...step.substeps.map(sub => sub.text)].join(' ');
+        assert.equal(displayed.trim(), source.replace(labels, ' ').trim(), proc.title);
+      });
+    }
+  }
+  const prose = [
+    'Follow Section 5.1.2.1 for further information.',
+    'See Sections 5.1.2.1 and 5.1.2.2 for further information.',
+    'Connect to 192.168.1.1 before 20:00.',
+    'Activate 406MHz EPIRB.'
+  ];
+  assert.deepEqual(formatProcedureSteps(prose), prose.map(text => ({ text, substeps: [] })));
+  assert.equal(JSON.stringify(PLAN), snapshot);
 });
 
 test('plain-language searches resolve to the right procedure via synonyms', () => {
@@ -105,7 +158,7 @@ test('rendered flow chart keeps contacts unique and labels links with the destin
   const render = runInNewContext(
     source.slice(source.indexOf('function pageLabel('), source.indexOf('/* ---------- entry ---------- */')) +
       '\nrenderFlowChart;',
-    { h, FLOW_CHART, getProcedure, flowChartGuidance, contactInsertions, readerSource, go() {} }
+    { h, FLOW_CHART, getProcedure, flowChartGuidance, formatProcedureSteps, contactInsertions, readerSource, go() {} }
   );
   const snapshot = JSON.stringify(FLOW_CHART);
   render({ append() {} });
@@ -186,7 +239,7 @@ test('procedure and flow-chart readers share collapsed original-PDF controls whi
     const render = runInNewContext(source.slice(source.indexOf('function pageLabel'))
       .replace('export function renderProcedures', 'function renderProcedures') + '\nrenderProcedures;', {
       h, PLAN, FLOW_CHART, getProcedure, boatSections, shoreSections, pdfPage,
-      withContacts, contactInsertions, flowChartGuidance, readerActions, readerSource,
+      withContacts, contactInsertions, flowChartGuidance, formatProcedureSteps, readerActions, readerSource,
       window: new EventTarget(), createVoiceSettings: () => ({ element: h('div', {}, 'Voice choices'), dispose() {} }),
       speak: text => spoken.push(text), stopSpeaking: () => stopped++, toast() {}, go() {}
     });
@@ -209,13 +262,31 @@ test('procedure and flow-chart readers share collapsed original-PDF controls whi
     assert.equal(open.href, proc.pageRefs.length ? pdfPage(proc.pageRefs[0]) : PLAN.file);
     const actions = nodes.filter(node => node.class === 'article card proc-boat');
     for (const action of actions) assert.ok(content.indexOf(action) < content.indexOf(details));
+    if (id === '5') {
+      const parent = actions[0].children.find(node => node.class === 'proc-steps').children[1];
+      const nested = parent.children.find(node => node?.class === 'proc-substeps');
+      assert.equal(nested.tag, 'ol');
+      assert.equal(nested.children.length, 10);
+      assert.deepEqual(Array.from(nested.children, node => node.children[0].children[0]),
+        ['2.1', '2.2', '2.3', '2.4', '2.5', '2.6', '2.7', '2.8', '2.9', '2.10']);
+      assert.doesNotMatch(JSON.stringify(parent), /5\.1\.2\.\d/);
+      assert.ok(JSON.stringify(nested.children[2]).includes('tel:+441329244681'));
+      assert.ok(JSON.stringify(nested.children[3]).includes('tel:+14709723338'));
+    }
     if (actions.length) {
       const read = nodes.find(node => node.children[0] === 'Read our actions');
       assert.equal(read.class, 'reader-control');
       assert.deepEqual(spoken, []);
       read.onclick();
       assert.deepEqual(spoken, [[proc.title, proc.intro,
-        ...boatSections(proc).flatMap(section => section.steps.map(withContacts))].filter(Boolean).join('. ')]);
+        ...boatSections(proc).flatMap(section => formatProcedureSteps(section.steps).flatMap(step => [
+          withContacts(step.text), ...step.substeps.map(sub => sub.number + '. ' + withContacts(sub.text))
+        ]))].filter(Boolean).join('. ')]);
+      if (id === '5') {
+        assert.match(spoken[0], /2\.1\. Activate 406MHz EPIRB/);
+        assert.match(spoken[0], /2\.10\. Treat the patient/);
+        assert.doesNotMatch(spoken[0], /5\.1\.2\.\d/);
+      }
       nodes.find(node => node.children[0] === 'Stop').onclick();
       assert.equal(stopped, 1);
     }

@@ -3,14 +3,14 @@
      #/procedures        → finder (search + triaged list + flow-chart shortcut)
      #/procedures/flow   → Crisis Ops flow chart (quick decision aid + contacts)
      #/procedures/<id>   → one procedure, rower actions first, shore collapsed
-   Source wording is retained, except repeated flow-chart contact numbers. Rowers always
+   Source wording is retained, with local substep numbers and no repeated flow-chart contact numbers. Rowers always
    see THEIR actions first; shore-team actions are kept for context, collapsed. */
 
 import { h, go, speak, stopSpeaking, toast } from '../app.js';
 import {
   PLAN, FLOW_CHART, emergencyProcedures, otherProcedures,
   getProcedure, boatSections, shoreSections, searchProcedures, pdfPage, withContacts, contactInsertions,
-  flowChartGuidance
+  flowChartGuidance, formatProcedureSteps
 } from '../procedures.js';
 import { createVoiceSettings } from '../speech.js';
 import { readerActions, readerSource } from '../reader.js';
@@ -99,7 +99,14 @@ function enrich(text) {
 }
 
 function stepList(steps, renderStep = enrich) {
-  return h('ol', { class: 'proc-steps' }, steps.map(s => h('li', {}, renderStep(s))));
+  return h('ol', { class: 'proc-steps' }, formatProcedureSteps(steps).map(step =>
+    h('li', {}, [].concat(renderStep(step.text), step.substeps.length ? [
+      h('ol', { class: 'proc-substeps', role: 'list' }, step.substeps.map(sub =>
+        h('li', {}, [
+          h('span', { class: 'proc-step-number' }, sub.number),
+          h('span', {}, renderStep(sub.text))
+        ])))
+    ] : []))));
 }
 
 function renderProcedure(view, id) {
@@ -110,7 +117,11 @@ function renderProcedure(view, id) {
   const voiceSettings = createVoiceSettings(h, stopSpeaking);
   window.addEventListener('hashchange', () => voiceSettings.dispose(), { once: true });
 
-  const aloud = [proc.title, proc.intro, ...boat.flatMap(s => s.steps.map(withContacts))].filter(Boolean).join('. ');
+  const aloud = [proc.title, proc.intro, ...boat.flatMap(section =>
+    formatProcedureSteps(section.steps).flatMap(step => [
+      withContacts(step.text),
+      ...step.substeps.map(sub => sub.number + '. ' + withContacts(sub.text))
+    ]))].filter(Boolean).join('. ');
 
   view.append(
     h('div', {}, [

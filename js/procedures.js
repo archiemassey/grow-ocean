@@ -1,7 +1,7 @@
 /* procedures.js — smart lookup over the official Crisis Operations documents.
    The data is generated verbatim from the crew-provided PDFs (see
-   js/data/procedures-data.js). This module only ranks and filters it; it never
-   rewords a step. Rower ("boat") actions are always surfaced ahead of shore
+   js/data/procedures-data.js). Display numbering is formatted separately without
+   rewording steps or changing source data. Rower ("boat") actions are surfaced ahead of shore
    actions so the crew see THEIR actions first in an emergency. */
 
 import { PROCEDURES_DOCUMENT } from './data/procedures-data.js';
@@ -39,6 +39,25 @@ export function shoreSections(proc) {
 }
 export function pdfPage(page) {
   return PLAN.file + '#page=' + page;
+}
+
+export function formatProcedureSteps(steps) {
+  return steps.map((text, index) => {
+    const points = [...text.matchAll(/(?:^|\s)(\d+(?:\.\d+){1,2})\.(\d+)\s+/g)];
+    const lead = points.length ? text.slice(0, points[0].index).trimEnd() : text;
+    // A reference in prose is not a list: require sequential siblings, or a
+    // single substep introduced by a colon.
+    if (!points.length || /\b(?:sections?|paragraphs?)\s*$/i.test(lead) || points.some((point, i) =>
+      point[1] !== points[0][1] || Number(point[2]) !== i + 1) ||
+      (points.length === 1 && !lead.endsWith(':'))) return { text, substeps: [] };
+    return {
+      text: lead,
+      substeps: points.map((point, i) => ({
+        number: `${index + 1}.${i + 1}`,
+        text: text.slice(point.index + point[0].length, points[i + 1]?.index).trim()
+      }))
+    };
+  });
 }
 
 /* Official emergency contacts, transcribed verbatim from the Crisis Operations

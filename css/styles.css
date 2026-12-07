@@ -145,6 +145,8 @@ body{
   min-height:38px!important;font-size:14px!important;font-weight:600!important}
 .proc-steps{padding-left:22px;margin:.3em 0 0}
 .proc-steps li{margin:.45em 0;line-height:1.4}
+.proc-steps .proc-substeps{list-style:none;padding:0 0 0 2ch;margin:.45em 0 0}
+.proc-substeps>li{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:.6ch}
 .proc-notes{padding-left:20px;margin:.3em 0 0}
 .proc-notes li{margin:.4em 0;color:var(--muted)}
 .proc-boat{border:1px solid var(--crit);background:var(--crit-bg)}
