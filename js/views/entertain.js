@@ -86,7 +86,11 @@ async function gamesCard(signal) {
     const answerPlaceholder = h('p', { class: 'player-answer-placeholder' });
     const source = h('p', { class: 'hint', style: 'overflow-wrap:anywhere' });
     const next = h('button', { class: 'btn secondary', 'aria-label': 'Next unseen item',
-      onclick: () => act(() => deck.next({ freshOnly: true }), true) }, 'Next');
+      onclick: () => {
+        if (busy || disposed || document.hidden) return;
+        if (audio.checked) speech.prime();
+        return act(() => deck.next({ freshOnly: true }), true);
+      } }, 'Next');
     const reset = h('button', { class: 'btn ghost', onclick: () => {
       if (window.confirm(deck.snapshot().category === 'jokes'
         ? 'Start a new cycle for all jokes, across every joke type? Previously seen jokes may repeat.'

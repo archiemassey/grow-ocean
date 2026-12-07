@@ -71,6 +71,7 @@ test('the category UI distinguishes restored items from Next unseen item and lab
       ]
     };
     const nodes = [], saved = new Map();
+    let speechPrimes = 0;
     let timerId = 0;
     const jobs = new Map();
     const timers = {
@@ -102,7 +103,8 @@ test('the category UI distinguishes restored items from Next unseen item and lab
       .replaceAll('import.meta.url', JSON.stringify('https://example.test/js/views/entertain.js'));
     const render = runInNewContext(gamesSource + '\ngamesCard;', {
       h, CATEGORIES, JOKE_TYPES, createDeck: (content, storage) => createDeck(content, storage, () => 0),
-      HANDS_FREE_CATEGORIES, createHandsFreePlayer: options => createHandsFreePlayer({ ...options, timers }), createSpeechReader,
+      HANDS_FREE_CATEGORIES, createHandsFreePlayer: options => createHandsFreePlayer({ ...options, timers }),
+      createSpeechReader: () => ({ ...createSpeechReader(), prime() { speechPrimes++; } }),
       createVoiceSettings, readPreference, savePreference,
       db: {
         async getSetting(key, fallback) { return structuredClone(saved.get(key) ?? fallback); },
@@ -127,7 +129,9 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     const progress = nodes.find(node => node.role === 'status');
     assert.ok(nodes.some(node => node.textContent.includes('Content route-fixture')));
     assert.match(progress.textContent, /^0 of 2 seen/);
-    await next.onclick();
+    const firstDraw = next.onclick();
+    assert.equal(speechPrimes, 1, 'Next unlocks iPhone speech synchronously within the tap');
+    await firstDraw;
     assert.match(progress.textContent, /^1 of 2 seen/);
     const measure = nodes.find(node => node.class === 'player-answer-measure');
     assert.equal(measure['aria-hidden'], 'true');
@@ -144,6 +148,8 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     assert.match(progress.textContent, /saved current item/);
     assert.match(progress.textContent, /^1 of 2 seen/);
     assert.ok(nodes.some(node => node.textContent === 'First joke'));
+    const audio = nodes.find(node => node.type === 'checkbox');
+    audio.checked = false;
     const jokeSelector = nodes.find(node => node.id === 'joke-type');
     const jokeFilter = nodes.find(node => node.children.includes(jokeSelector));
     assert.equal(jokeFilter.hidden, false);
@@ -152,7 +158,10 @@ test('the category UI distinguishes restored items from Next unseen item and lab
     await jokeSelector.events.change();
     assert.match(progress.textContent, /^0 of 1 seen/);
     assert.equal(measure.textContent, '', 'changing joke type clears the previous answer');
+    const primesBeforeSilentDraw = speechPrimes;
     await next.onclick();
+    assert.equal(speechPrimes, primesBeforeSilentDraw, 'audio off must not prime speech');
+    audio.checked = true;
     assert.ok(nodes.some(node => node.textContent === 'Second joke'));
     assert.equal(next.disabled, true);
     assert.match(progress.textContent, /All seen. Reset/);
